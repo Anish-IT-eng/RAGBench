@@ -174,3 +174,20 @@ For query $q$ with retrieved top-$K$ unique documents $R_K$ and positive gold se
   - Thakur et al. (2021), *BEIR: A Heterogeneous Benchmark for Zero-shot Evaluation of Information Retrieval Models*.
   - Wadden et al. (2020), *Fact or Fiction: Verifying Scientific Claims* (SciFact).
   - Cormack et al. (2009), *Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods*.
+
+---
+
+## 19. Embedding Model Comparison (`v1.1.3` Extension)
+
+To address single-encoder scope in `E01`–`E12`, a controlled second-model experiment (`E13_bge_small_fixed_dense`) was executed on `scifact_test` (`5,183` documents, `6,639` fixed chunks, `300` queries, `339` qrels, `chunk_size=256`, `chunk_overlap=32`, `top_k=10`, `seed=42`) using **`BAAI/bge-small-en-v1.5`** (HF revision `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`, MIT license) under identical `LocalTransformerEmbedder` attention-mask mean pooling and L2 normalization. Historical `E01`–`E12` database records remain untouched.
+
+| ID | Embedding Model | Dim | Recall@10 | Precision@10 | MRR | nDCG@10 | Mean Lat (ms) | P95 Lat (ms) | Cold Embed Time (s) | Index Size (MB) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| E04 | `sentence-transformers/all-MiniLM-L6-v2` | 384 | 0.7943 | 0.0890 | 0.6065 | 0.6500 | **29.46** | **41.32** | 431.71* | 9.725 |
+| E13 | `BAAI/bge-small-en-v1.5` | 384 | **0.8252** | **0.0933** | **0.6668** | **0.7018** | 39.50 | 55.65 | 505.29 | 9.725 |
+
+*\*Note: `E04` build time (`431.71 s`) was measured during the v1.0.0 study; `E13` embedding time (`505.29 s`, total `519.52 s`, peak traced Python memory `33.33 MB`) was measured in `v1.1.3` on the same CPU hardware.*
+
+**Findings:**
+- **Quality:** `BAAI/bge-small-en-v1.5` (`E13`) outperforms `all-MiniLM-L6-v2` (`E04`) across every quality metric on SciFact (`+0.0309` Recall@10, `+0.0603` MRR, `+0.0518` nDCG@10) and even surpasses `E07` (`Fixed + Hybrid RRF`, MRR `0.6574`, nDCG@10 `0.6923`) using dense retrieval alone.
+- **Latency & Footprint:** Because both models output `384`-dim `float32` vectors, index size is identical (`6,639 × 384 × 4` bytes = `9.725 MB`). However, `bge-small-en-v1.5` (12 transformer layers) is `~34%` slower per query (`39.50 ms` vs `29.46 ms`) and slower at cold corpus encoding (`505.29 s`) than 6-layer `all-MiniLM-L6-v2`.

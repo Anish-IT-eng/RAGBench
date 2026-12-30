@@ -2,7 +2,10 @@
 
 **Measure. Compare. Optimize.**
 
-RAGBench (`v1.1.2`) is an installable, CPU-first Python benchmarking workbench and Streamlit dashboard for evaluating **document retrieval** and **passage retrieval** pipelines in Retrieval-Augmented Generation (RAG) systems. It isolates retrieval quality, ranking metrics, stage-separated latency, index footprint, and reproducibility without conflating retrieval with LLM answer generation.
+- **Repository:** https://github.com/Anish-IT-eng/RAGBench
+- **Live Demo (Streamlit Community Cloud):** https://ragbench-32y79rfxqbmqf6vedmyrd5.streamlit.app/
+
+RAGBench (`v1.1.3`) is an installable, CPU-first Python benchmarking workbench and Streamlit dashboard for evaluating **document retrieval** and **passage retrieval** pipelines in Retrieval-Augmented Generation (RAG) systems. It isolates retrieval quality, ranking metrics, stage-separated latency, index footprint, and reproducibility without conflating retrieval with LLM answer generation.
 
 ---
 
@@ -90,9 +93,9 @@ Engineering teams building RAG systems often select chunk sizes, embedding model
 
 ## 8. Installation and Setup (Windows)
 
-1. **Download or clone the repository** and extract if using a release archive (`RAGBench-v1.1.2.zip`):
+1. **Download or clone the repository** and extract if using a release archive (`RAGBench-v1.1.3.zip`):
    ```powershell
-   git clone <repository-url>
+   git clone https://github.com/Anish-IT-eng/RAGBench.git
    cd RAGBench
    ```
 2. **Create and activate a virtual environment:**
@@ -120,6 +123,7 @@ Engineering teams building RAG systems often select chunk sizes, embedding model
 
 ### Streamlit Community Cloud Deployment
 
+- **Live URL:** https://ragbench-32y79rfxqbmqf6vedmyrd5.streamlit.app/
 - **Prerequisites:** Python `>=3.11`, root `requirements.txt` (includes CPU-only PyTorch index `--extra-index-url https://download.pytorch.org/whl/cpu` and `.`), and `.streamlit/config.toml`.
 - **Entrypoint:** `app/dashboard.py`
 - **Cloud Resource & Persistence Limitations:**
@@ -148,8 +152,10 @@ Follow this verified offline workflow (~5 seconds, no internet or model download
 6. Open **Query Analysis** to inspect gold versus retrieved passage text, ranks, and missed items.
 7. Open **Reports Export** to download query-level CSV, experiment summary JSON, or reproducibility manifest JSON.
 
-**CLI Scripts (optional):**
+**CLI Entrypoints & Config Runner (optional):**
 ```powershell
+ragbench
+ragbench-run --config configs/sample_bm25.json
 python scripts/run_day1_baseline.py
 python scripts/run_benchmark_study.py
 ```

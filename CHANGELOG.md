@@ -2,6 +2,19 @@
 
 All notable changes to **RAGBench** are documented in this file.
 
+## [1.1.3] — 2026-12-30
+
+### Added
+- **JSON Configuration Support & CLI Entrypoints (`config_loader.py`, `cli.py`, `pyproject.toml`):**
+  - Added `parse_experiment_config_dict()`, `load_experiment_config_file()`, and `run_from_config_file()` supporting `sample`, `scifact`, and `custom` datasets with full `PipelineConfig` validation and SQLite persistence.
+  - Added `[project.scripts]` entrypoints `ragbench` (launch Streamlit dashboard) and `ragbench-run` (execute a JSON config file), plus `configs/sample_bm25.json` and `scripts/run_config.py`.
+  - Added 12 unit/CLI tests in `tests/unit/test_config_loader_and_cli.py`.
+- **Embedding Model Comparison (`reports/SCIFACT_BENCHMARK_STUDY.md`):**
+  - Evaluated `BAAI/bge-small-en-v1.5` (`E13_bge_small_fixed_dense`) on `scifact_test` (`Recall@10=0.8252`, `MRR=0.6668`, `nDCG@10=0.7018`, `Mean Lat=39.50 ms`, `9.725 MB`) and compared against `E04` (`all-MiniLM-L6-v2`).
+
+### Changed
+- **Documentation:** Updated `README.md` with the GitHub repository URL, live Streamlit Community Cloud URL, and CLI entrypoint usage; updated `PROJECT_STATUS.md`.
+
 ## [1.1.2] — 2026-12-30
 
 ### Added
