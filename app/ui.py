@@ -42,11 +42,22 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"][aria-current="
     border-left: 3px solid #38BDF8;
     font-weight: 600;
 }
-section[data-testid="stSidebar"] .stAlert {
-    background-color: #1E293B;
-    border: 1px solid #334155;
+section[data-testid="stSidebar"] code {
+    background: rgba(56, 189, 248, 0.16) !important;
+    color: #BAE6FD !important;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 4px;
+    padding: 0.1rem 0.35rem;
+}
+section[data-testid="stSidebar"] .stAlert,
+section[data-testid="stSidebar"] [data-testid="stAlertContainer"] {
+    background-color: #1E293B !important;
+    border: 1px solid #334155 !important;
     border-radius: 8px;
-    color: #E2E8F0;
+    color: #E2E8F0 !important;
+}
+section[data-testid="stSidebar"] [data-testid="stAlertContainer"] * {
+    color: #E2E8F0 !important;
 }
 
 /* Compact top header bar */
