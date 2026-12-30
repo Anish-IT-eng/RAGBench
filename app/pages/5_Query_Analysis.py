@@ -83,8 +83,8 @@ with left:
             header = f"[{badge}] {res.item_id} (gold score={item['gold_score']})"
             with st.expander(header, expanded=not item["is_retrieved"]):
                 st.markdown(
-                    f"- **Document ID:** `{res.document_id}` | **Chunk ID:** `{res.chunk_id}`\n"
-                    f"- **Section:** `{res.section}` | **Page:** `{res.page}`"
+                    f"- **Document ID:** `{res.document_id or 'N/A'}` | **Chunk ID:** `{res.chunk_id or 'N/A'}`\n"
+                    f"- **Section:** `{res.section or '—'}` | **Page:** `{res.page if res.page is not None else '—'}`"
                 )
                 if res.title:
                     st.caption(f"Title: {res.title}")
@@ -115,10 +115,10 @@ for item in drill["retrieved_items"]:
         "rank": item["rank"],
         "relevance": "Unjudged (Retrieval-Only)" if is_retrieval_only else ("Relevant" if item["is_relevant"] else "Irrelevant"),
         "item_id": res.item_id,
-        "document_id": res.document_id,
-        "chunk_id": res.chunk_id,
-        "section": res.section,
-        "page": res.page,
+        "document_id": res.document_id or "N/A",
+        "chunk_id": res.chunk_id or "N/A",
+        "section": res.section or "—",
+        "page": res.page if res.page is not None else "—",
         "score": round(item["score"], 6),
     }
     if item["rrf_score"] is not None:
@@ -135,8 +135,8 @@ for item in drill["retrieved_items"]:
     header = f"Rank #{item['rank']} [{rel_label}] — `{res.item_id}` (score={item['score']:.4f})"
     with st.expander(header, expanded=(item["rank"] <= 3)):
         st.markdown(
-            f"- **Document ID:** `{res.document_id}` | **Chunk ID:** `{res.chunk_id}`\n"
-            f"- **Section:** `{res.section}` | **Page:** `{res.page}`"
+            f"- **Document ID:** `{res.document_id or 'N/A'}` | **Chunk ID:** `{res.chunk_id or 'N/A'}`\n"
+            f"- **Section:** `{res.section or '—'}` | **Page:** `{res.page if res.page is not None else '—'}`"
         )
         if res.title:
             st.caption(f"Title: {res.title}")

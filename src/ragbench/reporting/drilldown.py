@@ -47,6 +47,7 @@ def _resolve_item(
     doc_lookup: dict[str, Document],
     chunk_lookup: dict[str, Chunk],
     dataset_loaded: bool,
+    doc_first_chunk: dict[str, Chunk] | None = None,
 ) -> ResolvedPassageItem:
     if not dataset_loaded:
         return ResolvedPassageItem(
@@ -100,14 +101,16 @@ def _resolve_item(
             resolved=False,
             status_note=f"Document ID '{item_id}' not found in loaded dataset.",
         )
+    first_chunk = (doc_first_chunk or {}).get(doc.document_id)
+    doc_meta = doc.metadata or {}
     return ResolvedPassageItem(
         item_id=item_id,
         document_id=doc.document_id,
-        chunk_id=None,
+        chunk_id=first_chunk.chunk_id if first_chunk is not None else None,
         title=doc.title if doc.title else None,
         text=doc.text,
-        section=None,
-        page=None,
+        section=doc_meta.get("section") or (first_chunk.section if first_chunk is not None else None),
+        page=doc_meta.get("page") if doc_meta.get("page") is not None else (first_chunk.page if first_chunk is not None else None),
         resolved=True,
     )
 
@@ -126,9 +129,13 @@ def resolve_query_drilldown(
     )
     chunk_lookup: dict[str, Chunk] = (
         _build_chunk_lookup(dataset_bundle, config)
-        if (dataset_bundle is not None and granularity == "passage")
+        if dataset_bundle is not None
         else {}
     )
+    doc_first_chunk: dict[str, Chunk] = {}
+    for ch in chunk_lookup.values():
+        if ch.document_id not in doc_first_chunk:
+            doc_first_chunk[ch.document_id] = ch
 
     query_text: str | None = None
     if dataset_bundle is not None:
@@ -150,7 +157,7 @@ def resolve_query_drilldown(
     gold_items: list[dict[str, Any]] = []
     missed_items: list[dict[str, Any]] = []
     for gid, gscore in gold_info.items():
-        resolved = _resolve_item(gid, granularity, doc_lookup, chunk_lookup, dataset_loaded)
+        resolved = _resolve_item(gid, granularity, doc_lookup, chunk_lookup, dataset_loaded, doc_first_chunk=doc_first_chunk)
         entry = {
             "resolved": resolved,
             "gold_score": float(gscore),
@@ -162,7 +169,7 @@ def resolve_query_drilldown(
 
     retrieved_items: list[dict[str, Any]] = []
     for rank, (rid, rscore) in enumerate(zip(retrieved_ids, retrieved_scores), start=1):
-        resolved = _resolve_item(rid, granularity, doc_lookup, chunk_lookup, dataset_loaded)
+        resolved = _resolve_item(rid, granularity, doc_lookup, chunk_lookup, dataset_loaded, doc_first_chunk=doc_first_chunk)
         comp = rrf_components.get(rid, {})
         retrieved_items.append(
             {
