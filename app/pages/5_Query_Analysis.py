@@ -13,6 +13,7 @@ import streamlit as st
 
 from app.state import get_store, init_session_state
 from app.ui import render_app_header, render_empty_experiments_state
+from ragbench.ingestion.sample import load_bundled_sample
 from ragbench.reporting.drilldown import resolve_query_drilldown
 
 st.set_page_config(page_title="Question Analysis | RAGBench", layout="wide")
@@ -48,6 +49,9 @@ qres = next(r for r in query_rows if r["query_id"] == selected_qid)
 
 exp = store.get_experiment(selected_run_id)
 ds_bundle = st.session_state["datasets"].get(exp["dataset_id"]) if exp else None
+if ds_bundle is None and exp and exp.get("dataset_id") == "ragbench_sample_v1":
+    ds_bundle = load_bundled_sample()
+    st.session_state["datasets"]["ragbench_sample_v1"] = ds_bundle
 drill = resolve_query_drilldown(qres, ds_bundle, exp["full_config"] if exp else {})
 summary_rec = store.get_run_summary(selected_run_id) or {}
 is_retrieval_only = (summary_rec.get("resource_info") or {}).get("evaluation_mode") == "retrieval_only"

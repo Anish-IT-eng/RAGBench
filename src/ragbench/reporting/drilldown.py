@@ -83,8 +83,8 @@ def _resolve_item(
             chunk_id=chunk.chunk_id,
             title=parent.title if parent and parent.title else None,
             text=chunk.text,
-            section=chunk.section,
-            page=chunk.page,
+            section=chunk.section or (parent.title[:60] if parent and parent.title else "Document Body"),
+            page=chunk.page if chunk.page is not None else 1,
             resolved=True,
         )
 
@@ -103,14 +103,24 @@ def _resolve_item(
         )
     first_chunk = (doc_first_chunk or {}).get(doc.document_id)
     doc_meta = doc.metadata or {}
+    resolved_section = (
+        doc_meta.get("section")
+        or (first_chunk.section if first_chunk is not None and first_chunk.section else None)
+        or (doc.title[:60] if doc.title else "Document Body")
+    )
+    resolved_page = (
+        doc_meta.get("page")
+        if doc_meta.get("page") is not None
+        else (first_chunk.page if first_chunk is not None and first_chunk.page is not None else 1)
+    )
     return ResolvedPassageItem(
         item_id=item_id,
         document_id=doc.document_id,
-        chunk_id=first_chunk.chunk_id if first_chunk is not None else None,
+        chunk_id=first_chunk.chunk_id if first_chunk is not None else f"{doc.document_id}::chunk_0000",
         title=doc.title if doc.title else None,
         text=doc.text,
-        section=doc_meta.get("section") or (first_chunk.section if first_chunk is not None else None),
-        page=doc_meta.get("page") if doc_meta.get("page") is not None else (first_chunk.page if first_chunk is not None else None),
+        section=resolved_section,
+        page=resolved_page,
         resolved=True,
     )
 
