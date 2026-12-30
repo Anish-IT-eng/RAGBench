@@ -12,7 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from app.state import get_store, init_session_state
-from app.ui import render_app_header
+from app.ui import render_app_header, render_empty_experiments_state
 from ragbench.reporting.export import (
     export_comparison_csv,
     export_experiment_json,
@@ -31,7 +31,7 @@ render_app_header(
 )
 
 if not experiments:
-    st.info("No completed experiments available for export.")
+    render_empty_experiments_state("Reports & Export", key_prefix="exp")
     st.stop()
 
 run_map = {

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import plotly.express as px
 import streamlit as st
 
 from app.state import get_store, init_session_state
-from app.ui import render_app_header
+from app.ui import render_app_header, render_empty_experiments_state
 from ragbench.evaluation.stats import paired_comparison
 
 st.set_page_config(page_title="Compare Experiments | RAGBench", layout="wide")
@@ -27,7 +28,29 @@ render_app_header(
 )
 
 if not experiments:
-    st.info("No completed experiments found. Run at least one experiment first.")
+    render_empty_experiments_state("Compare Experiments", key_prefix="cmp")
+    ref_path = Path(_ROOT) / "reports" / "scifact_12config_results.json"
+    if ref_path.is_file():
+        with st.expander("Reference Study: Precomputed 12-Config SciFact Benchmark (Read-Only)", expanded=False):
+            st.caption(
+                "Precomputed study data from `reports/scifact_12config_results.json` "
+                "(CPU-only BEIR SciFact test split). These are reference study records, not live database runs."
+            )
+            ref_data = json.loads(ref_path.read_text(encoding="utf-8"))
+            ref_rows = [
+                {
+                    "exp_id": item.get("exp_id"),
+                    "description": item.get("description"),
+                    "recall_at_10": (item.get("aggregate_metrics") or {}).get("recall_at_10"),
+                    "precision_at_10": (item.get("aggregate_metrics") or {}).get("precision_at_10"),
+                    "mrr": (item.get("aggregate_metrics") or {}).get("mrr"),
+                    "ndcg_at_10": (item.get("aggregate_metrics") or {}).get("ndcg_at_10"),
+                    "mean_latency_ms": (item.get("aggregate_metrics") or {}).get("mean_latency_ms"),
+                    "p95_latency_ms": (item.get("aggregate_metrics") or {}).get("p95_latency_ms"),
+                }
+                for item in ref_data
+            ]
+            st.dataframe(pd.DataFrame(ref_rows), use_container_width=True, hide_index=True)
     st.stop()
 
 dataset_ids = sorted({e["dataset_id"] for e in experiments})

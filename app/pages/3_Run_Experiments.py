@@ -113,7 +113,8 @@ if st.button("Run Experiment", type="primary", disabled=run_disabled):
             progress_callback=_on_progress,
         )
         st.session_state["last_run_result"] = result
-        st.success(f"Experiment `{result['run_id']}` completed and persisted to SQLite.")
+        st.session_state["is_running"] = False
+        st.rerun()
     except MemoryError:
         st.error(
             "Experiment failed due to insufficient memory (`MemoryError`). "

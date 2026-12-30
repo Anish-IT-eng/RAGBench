@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import streamlit as st
 
 from ragbench.domain.models import DatasetBundle, PipelineConfig
 from ragbench.storage.sqlite import SQLiteStore
 
-DEFAULT_DB_PATH = "artifacts/ragbench.db"
+DEFAULT_DB_PATH = str(Path(__file__).resolve().parents[1] / "artifacts" / "ragbench.db")
 
 
 @st.cache_resource

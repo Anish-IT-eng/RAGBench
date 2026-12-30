@@ -380,3 +380,22 @@ def render_workflow_stepper(stages: list[tuple[str, str]]) -> None:
             cls = "rag-step rag-step-active"
         items_html.append(f"<div class='{cls}'>{label}</div>")
     st.markdown(f"<div class='rag-stepper'>{''.join(items_html)}</div>", unsafe_allow_html=True)
+
+
+def render_empty_experiments_state(page_title: str, key_prefix: str) -> None:
+    """Render a consistent empty-state card with a Run First Experiment action."""
+    st.markdown(
+        f"""
+        <div class="rag-empty-state">
+            <div class="rag-empty-title">No completed experiments in database yet</div>
+            <p class="rag-empty-desc">
+                Run an experiment on <strong>Run Experiments</strong> to populate <strong>{page_title}</strong>.
+                On local installations, results persist in <code>artifacts/ragbench.db</code> across restarts;
+                on Streamlit Community Cloud, container storage is ephemeral and resets when the app sleeps or reboots.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    if st.button("Run First Experiment", type="primary", key=f"{key_prefix}_run_first"):
+        st.switch_page("pages/3_Run_Experiments.py")

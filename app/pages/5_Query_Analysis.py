@@ -12,7 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from app.state import get_store, init_session_state
-from app.ui import render_app_header
+from app.ui import render_app_header, render_empty_experiments_state
 from ragbench.reporting.drilldown import resolve_query_drilldown
 
 st.set_page_config(page_title="Question Analysis | RAGBench", layout="wide")
@@ -27,7 +27,7 @@ render_app_header(
 )
 
 if not experiments:
-    st.info("No completed experiments found.")
+    render_empty_experiments_state("Question Analysis", key_prefix="qa")
     st.stop()
 
 run_map = {
