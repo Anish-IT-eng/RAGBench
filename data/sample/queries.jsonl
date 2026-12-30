@@ -1,0 +1,5 @@
+{"query_id": "sq_01", "question": "How does Reciprocal Rank Fusion combine multiple ranked lists?"}
+{"query_id": "sq_02", "question": "Why is Cross-Encoder reranking applied only to top-K candidates?"}
+{"query_id": "sq_03", "question": "Which chunking strategy preserves heading hierarchy metadata?"}
+{"query_id": "sq_04", "question": "What is the difference between Recall@K and Precision@K?"}
+{"query_id": "sq_05", "question": "How does SQLite WAL mode help the benchmarking dashboard?"}
