@@ -336,12 +336,35 @@ def render_app_header(page_title: str, page_description: str, total_runs: int | 
     )
 
     with st.sidebar:
-        st.markdown(f"### RAGBench `v{__version__}`")
-        st.caption("Measure. Compare. Optimize.")
+        st.markdown(
+            f"""
+            <div style="margin-bottom:0.5rem;">
+                <span style="font-size:1.25rem;font-weight:700;color:#F8FAFC;">RAGBench</span>
+                <span style="display:inline-block;margin-left:0.4rem;padding:0.15rem 0.5rem;border-radius:6px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.35);color:#BAE6FD;font-size:0.78rem;font-weight:600;">v{__version__}</span>
+                <div style="font-size:0.82rem;color:#94A3B8;margin-top:0.2rem;">Measure. Compare. Optimize.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         if active_ds:
-            st.success(f"Active dataset: `{active_ds}`")
+            st.markdown(
+                f"""
+                <div style="background:#0F2922;border:1px solid #10B981;border-radius:8px;padding:0.6rem 0.75rem;margin-bottom:0.5rem;font-size:0.85rem;color:#D1FAE5;">
+                    <div style="font-weight:600;color:#6EE7B7;">Active dataset</div>
+                    <div style="font-family:monospace;color:#F8FAFC;margin-top:0.15rem;word-break:break-all;">{active_ds}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
         else:
-            st.info("No dataset loaded in session")
+            st.markdown(
+                """
+                <div style="background:#1E293B;border:1px solid #334155;border-radius:8px;padding:0.6rem 0.75rem;margin-bottom:0.5rem;font-size:0.85rem;color:#CBD5E1;">
+                    No dataset loaded in session
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
         if total_runs is not None:
             st.caption(f"Stored experiments: **{total_runs}**")
 
