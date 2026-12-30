@@ -1,381 +1,793 @@
-# 1. RAGBench — Reproducible RAG Retrieval Evaluation Workbench
+# RAGBench — Reproducible RAG Retrieval Evaluation Workbench
 
 **Measure. Compare. Optimize.**
 
-- **Repository:** https://github.com/Anish-IT-eng/RAGBench
-- **Live Demo (Streamlit Community Cloud):** https://ragbench-32y79rfxqbmqf6vedmyrd5.streamlit.app/
+[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-red)](https://streamlit.io/)
+[![Version](https://img.shields.io/badge/Version-v1.2.0-green)](https://github.com/Anish-IT-eng/RAGBench)
+[![License](https://img.shields.io/badge/License-See%20Repository-lightgrey)](https://github.com/Anish-IT-eng/RAGBench)
 
-RAGBench (`v1.2.0`) is an installable, CPU-first Python benchmarking workbench and Streamlit dashboard for evaluating **document retrieval** and **passage retrieval** pipelines in Retrieval-Augmented Generation (RAG) systems. It isolates retrieval quality, ranking metrics, stage-separated latency, index footprint, and reproducibility without conflating retrieval with LLM answer generation.
+**GitHub Repository:** https://github.com/Anish-IT-eng/RAGBench
 
----
-
-## Table of Contents
-
-- [2. Project Overview](#2-project-overview)
-- [3. Problem Statement](#3-problem-statement)
-- [4. Research Objectives](#4-research-objectives)
-- [5. Key Features](#5-key-features)
-- [6. Technology Stack](#6-technology-stack)
-- [7. Prerequisites and System Requirements](#7-prerequisites-and-system-requirements)
-- [8. Installation and Setup (Windows)](#8-installation-and-setup-windows)
-- [9. Quick Start — Run Your First Experiment](#9-quick-start--run-your-first-experiment)
-- [10. Dashboard Guide](#10-dashboard-guide)
-- [11. Dataset Formats and Custom Dataset Instructions](#11-dataset-formats-and-custom-dataset-instructions)
-- [12. Supported Chunking Strategies](#12-supported-chunking-strategies)
-- [13. Retrieval Algorithms](#13-retrieval-algorithms)
-- [14. Evaluation Metrics](#14-evaluation-metrics)
-- [15. Architecture Overview](#15-architecture-overview)
-- [16. Architecture Diagram](#16-architecture-diagram)
-- [17. Benchmark Results Summary](#17-benchmark-results-summary)
-- [18. Research Findings and Limitations](#18-research-findings-and-limitations)
-- [19. Reproducibility](#19-reproducibility)
-- [20. Troubleshooting](#20-troubleshooting)
-- [21. Uninstallation](#21-uninstallation)
-- [22. Repository Structure](#22-repository-structure)
-- [23. References, Attribution and Licenses](#23-references-attribution-and-licenses)
+**Live Demo:** https://ragbench-32y79rfxqbmqf6vedmyrd5.streamlit.app/
 
 ---
 
-## 2. Project Overview
+# 1. Installation and Running
 
-RAGBench enables AI/ML and information retrieval engineers to load standard benchmarks, a bundled offline sample, or custom datasets; configure chunking and retrieval pipelines; execute reproducible experiments; persist query-level and aggregate results in SQLite; compare configurations visually; inspect retrieved versus gold passages; and export audit-ready CSV/JSON reports.
+Follow these instructions to download, install, and run RAGBench locally.
 
----
+## 1.1 Download the Project
 
-## 3. Problem Statement
+Choose either method.
 
-Engineering teams building RAG systems often select chunk sizes, embedding models, or fusion parameters by intuition rather than controlled measurement. Changing one parameter can silently degrade recall or spike tail latency. RAGBench provides a reproducible evaluation harness to measure retrieval quality alongside stage-separated latency, index footprint, and cache provenance.
+### Method 1: Download from GitHub
 
----
+1. Open the [RAGBench GitHub Repository](https://github.com/Anish-IT-eng/RAGBench).
+2. Click the green **Code** button.
+3. Select **Download ZIP**.
+4. Extract the downloaded ZIP file.
+5. Open the extracted project folder in Visual Studio Code.
 
-## 4. Research Objectives
+**Direct Download:** [Download RAGBench ZIP](https://github.com/Anish-IT-eng/RAGBench/archive/refs/heads/main.zip)
 
-1. Compare sparse (**BM25**), semantic (**Dense** via `all-MiniLM-L6-v2`), hybrid (**Hybrid RRF**), and two-stage (**Hybrid RRF + Cross-Encoder**) retrieval under controlled conditions.
-2. Evaluate `fixed`, `sentence`, and `section`-aware chunking strategies with deterministic chunk IDs and both document-level and passage-level evaluation.
-3. Separate chunking time, embedding time, index construction time, steady-state retrieval latency, and reranking latency on CPU-only hardware.
+### Method 2: Download from Google Drive
 
----
+1. Open the Google Drive link.
+2. Click **Download**.
+3. Extract the downloaded ZIP file.
+4. Open the extracted project folder in Visual Studio Code.
 
-## 5. Key Features
+**Direct Download:** [Download RAGBench from Google Drive](YOUR_GOOGLE_DRIVE_LINK_HERE)
 
-- **3 Chunking Strategies:** Fixed-size (words/chars), Sentence-based, and Section-aware (Markdown and structured headings).
-- **4 Retrieval Architectures:** BM25 (`rank-bm25`), Exact Dense (`NumPy` `float32` dot-product), Hybrid RRF, and optional Cross-Encoder reranking (`transformers` + `torch`).
-- **Evaluation & Statistics:** `Recall@K`, `Precision@K`, `MRR`, graded `nDCG@K`, `Hit Rate@K`, `MAP@K`, throughput (`QPS`), bootstrap confidence intervals, and paired permutation comparisons.
-- **Disk-Backed Embedding Cache:** SHA-256 keyed `.npy` + `.meta.json` cache covering dataset fingerprint, chunking parameters, model ID/revision, normalization, and max token length.
-- **Transactional SQLite Persistence:** WAL-mode SQLite storing datasets, full configs, experiment status (`completed`/`failed`), query-level rankings/scores, and reproducibility manifests.
-- **Bundled Offline Sample & Custom Upload:** 10-document offline sample dataset (`data/sample/`) plus custom `.jsonl`/`.csv`/`.tsv` ingestion and validation.
-- **7-Page Streamlit Dashboard:** Overview, Dataset Manager, Pipeline Configuration, Run Experiments, Compare Experiments, Question Analysis, and Reports & Export.
+> Replace the Google Drive placeholder with your actual shareable download link before publishing this README.
 
----
+### Alternative: Clone Using Git
 
-## 6. Technology Stack
+```bash
+git clone https://github.com/Anish-IT-eng/RAGBench.git
+cd RAGBench
+```
 
-| Component | Technology |
-|---|---|
-| Language | Python `>=3.11` (verified on `3.13.5`) |
-| Dashboard | Streamlit (`>=1.35.0`), Plotly (`>=5.18.0`) |
-| Data & Numerics | Pandas (`>=2.0.0`), NumPy (`>=1.26.0`) |
-| Sparse Retrieval | `rank-bm25` (`>=0.2.2`) |
-| Dense & Cross-Encoder | PyTorch (`>=2.0.0`, CPU), Hugging Face `transformers` (`>=4.40.0`) |
-| Dataset Hub | `huggingface-hub` (`>=0.20.0`) + stdlib JSONL/TSV fallback |
-| Storage & Testing | SQLite (WAL mode), Pytest (`>=8.0.0`) |
+## 1.2 Create a Virtual Environment
 
----
+Open the project folder in VS Code and launch the terminal.
 
-## 7. Prerequisites and System Requirements
+Create a virtual environment:
 
-- **OS:** Windows 10/11 (CPU-only supported; Linux compatible)
-- **Python:** `>=3.11` (verified on Python `3.13.5`)
-- **Memory:** ~2 GB free RAM recommended for local transformer inference (`all-MiniLM-L6-v2` + `ms-marco-MiniLM-L-6-v2`)
-- **Network:** Required only on first run if downloading `BeIR/scifact` (~4.5 MB) or Hugging Face models (~90 MB each); the bundled sample + BM25 workflow runs **100% offline**.
+```bash
+python -m venv .venv
+```
 
----
+Activate it on Windows PowerShell:
 
-## 8. Installation and Setup (Windows)
-
-1. **Download or clone the repository** and extract if using a release archive (`RAGBench-v1.1.3.zip`):
-   ```powershell
-   git clone https://github.com/Anish-IT-eng/RAGBench.git
-   cd RAGBench
-   ```
-2. **Create and activate a virtual environment:**
-   ```powershell
-   python -m venv .venv
-   .venv\Scripts\Activate.ps1
-   ```
-3. **Install RAGBench and dependencies (`pyproject.toml` or `requirements.txt`):**
-   ```powershell
-   pip install -e ".[dev]"
-   ```
-   *(Or install runtime dependencies with CPU-only PyTorch via `requirements.txt`:)*
-   ```powershell
-   pip install -r requirements.txt
-   ```
-   *(If running inside an existing Anaconda environment where dependencies are already installed, use:)*
-   ```powershell
-   pip install -e . --no-deps --no-build-isolation
-   ```
-4. **Verify installation:**
-   ```powershell
-   python -c "import ragbench; print(ragbench.__version__)"
-   pytest -q
-   ```
-
-### Streamlit Community Cloud Deployment
-
-- **Live URL:** https://ragbench-32y79rfxqbmqf6vedmyrd5.streamlit.app/
-- **Prerequisites:** Python `>=3.11`, root `requirements.txt` (includes CPU-only PyTorch index `--extra-index-url https://download.pytorch.org/whl/cpu` and `.`), and `.streamlit/config.toml`.
-- **Entrypoint:** `app/dashboard.py`
-- **Cloud Resource & Persistence Limitations:**
-  - The app starts without loading embedding or reranking models. **Bundled Sample (Offline) + BM25** runs reliably within free-tier (~1 GB RAM) limits.
-  - **Dense**, **Hybrid RRF**, and **Cross-Encoder Reranker** load local Hugging Face models (`~90 MB` download each on first use) and can exceed free-tier cloud RAM.
-  - Uploaded custom datasets live in `st.session_state` (ephemeral across browser refreshes/restarts), and container SQLite files reset when the cloud instance sleeps or redeploys.
-
----
-
-## 9. Quick Start — Run Your First Experiment
-
-Follow this verified offline workflow (~5 seconds, no internet or model download required):
-
-1. **Launch the Streamlit dashboard:**
-   ```powershell
-   streamlit run app/dashboard.py
-   ```
-   Open `http://localhost:8501` in your browser.
-2. Open **Dataset Manager** → **Bundled Sample (Offline)** tab → click **Load Bundled Sample** (`10` documents, `5` queries, `5` qrels).
-3. Open **Pipeline Configuration**:
-   - **Chunking Strategy:** `fixed` (`chunk_size=256`, `chunk_overlap=32`)
-   - **Retrieval Strategy:** `bm25` (`top_k=10`)
-   - Click **Validate & Save Configuration**.
-4. Open **Run Experiments** → click **Run Experiment** and inspect the stage timings and `Recall@10` / `MRR` cards.
-5. Open **Compare Experiments** to compare multiple runs side by side with Plotly charts.
-6. Open **Query Analysis** to inspect gold versus retrieved passage text, ranks, and missed items.
-7. Open **Reports Export** to download query-level CSV, experiment summary JSON, or reproducibility manifest JSON.
-
-**CLI Entrypoints & Config Runner (optional):**
 ```powershell
-ragbench
-ragbench-run --config configs/sample_bm25.json
-python scripts/run_day1_baseline.py
-python scripts/run_benchmark_study.py
+.venv\Scripts\Activate.ps1
 ```
 
----
+## 1.3 Install Dependencies
 
-## 10. Dashboard Guide
+Install RAGBench with development dependencies:
 
-| Page | Purpose |
-|---|---|
-| **Overview** (`app/dashboard.py`) | Dataset/run counts, completed vs. failed runs, latest run, and best configuration ranked by `MRR`, `Recall@K`, `nDCG@K`, or lowest `Mean Latency`. |
-| **Dataset Manager** | Load **Bundled Sample (Offline)**, **BEIR SciFact Benchmark** (`test`/`train`), or upload custom `.jsonl`/`.csv`/`.tsv` files with validation. |
-| **Pipeline Configuration** | Configure chunking, retrieval (`bm25`, `dense`, `hybrid`), RRF parameters, and optional Cross-Encoder reranking with CPU warnings. |
-| **Run Experiments** | Pre-run validation, duplicate-run guard, live progress bar, explicit error reporting, and stage-level timing cards. |
-| **Compare Experiments** | Dataset-scoped side-by-side table, Plotly quality/latency/build/footprint charts, and paired statistical comparison for 2 selected runs. |
-| **Question Analysis** | Full gold and retrieved passage/document text, `document_id`/`chunk_id`/`section`/`page` metadata, RRF component breakdown, and missed gold items. |
-| **Reports Export** | Download Query-Level Results (CSV), Config & Summary (JSON), Reproducibility Manifest (JSON), and Comparison Results (CSV). |
-| **Regression Analysis** | Compare a baseline vs. candidate run with compatibility checks, configurable thresholds (`Improved` / `Warning` / `Regression` / `Inconclusive`), per-question deltas, SQLite persistence, and CSV/JSON export. |
-
----
-
-## 11. Dataset Formats and Custom Dataset Instructions
-
-Upload custom datasets directly in **Dataset Manager → Upload Custom Dataset** without editing code. Supported formats: `.jsonl`, `.csv`, `.tsv` (UTF-8 encoded, up to 50 MB per file).
-
-| File | Required Fields | Optional Fields |
-|---|---|---|
-| **Corpus (Required)** | `document_id` (or `_id`/`id`), `text` (non-empty) | `title`, `source`, `metadata` |
-| **Queries (Required)** | `query_id` (or `_id`/`id`), `question` (or `text`, non-empty) | `metadata` |
-| **Qrels (Optional)** | `query_id` (or `query-id`), `relevant_id` (or `corpus-id`/`document_id`), `score` (or `relevance_score`, `>= 0`) | — |
-
-- **Validation & Preview:** Click **Validate & Preview Dataset** to inspect document/query/qrel counts, actionable validation errors (duplicates, missing fields, empty text, unknown qrel IDs, negative scores), and 5-row previews before clicking **Import Dataset**.
-- **Optional Qrels & Retrieval-Only Mode:** If no Qrels file is uploaded, the dataset runs in **Retrieval-Only Mode**—`Recall@K`, `Precision@K`, `MRR`, `nDCG@K`, `Hit Rate@K`, and `MAP@K` are suppressed, and only latency, throughput, and retrieved rankings/passages are recorded.
-- **Persistence Limitation:** Uploaded custom corpus and query records live in the active Streamlit session (`st.session_state["datasets"]`), while dataset fingerprints, experiment configs, metrics, and retrieved IDs are persisted to SQLite (`artifacts/ragbench.db`). Reloading a fresh browser session requires re-uploading custom files to inspect passage text in **Question Analysis**.
-
----
-
-## 12. Supported Chunking Strategies
-
-| Strategy | Behavior | Deterministic Chunk ID |
-|---|---|---|
-| `fixed` | Sliding word or character windows (`chunk_size`, `chunk_overlap`). | `{doc_id}::chunk_{idx:04d}` |
-| `sentence` | Abbreviation- and decimal-aware regex sentence splitter grouping complete sentences up to `chunk_size` words with `overlap_sentences` carry-over and word-window fallback. | `{doc_id}::sent_{idx:04d}` |
-| `section` | Detects Markdown (`#`–`######`) and structured/legal headings (`CHAPTER`, `Section`, `1.2 Title`), preserves `heading_path`, skips empty sections, and falls back to single-section handling when no headings exist. | `{doc_id}::sec_{idx:04d}` |
-
----
-
-## 13. Retrieval Algorithms
-
-- **BM25 (`BM25Retriever`):** `BM25Okapi` with lowercase `\w+` tokenization; chunk hits are aggregated to unique `document_id`s by max chunk score for document-level evaluation, or returned directly as `chunk_id`s for passage-level evaluation. Index footprint is estimated via `pickle.dumps` byte length (`bm25_pickle_bytes_estimate`).
-- **Dense (`DenseRetriever`):** `sentence-transformers/all-MiniLM-L6-v2` via `transformers` + `torch` (attention-mask mean pooling + L2 normalization, `384`-dim `float32`) paired with exact `NumPy` dot-product similarity (`dense_float32_matrix_nbytes`). FAISS is **not** required.
-- **Hybrid RRF (`HybridRRFRetriever`):** Rank-only Reciprocal Rank Fusion $\text{RRF}(d) = \sum_r \frac{1}{k_{\text{rrf}} + \text{rank}_r(d)}$ ($k_{\text{rrf}} = 60$, candidate depth `50`) with deterministic tie-breaking and preserved BM25/Dense ranks and scores.
-- **Optional Cross-Encoder (`LocalCrossEncoderReranker`):** `cross-encoder/ms-marco-MiniLM-L-6-v2` scoring top-`20` candidates as `(query, text)` pairs with separate reranking latency tracking.
-
----
-
-## 14. Evaluation Metrics
-
-| Metric | Definition |
-|---|---|
-| **Recall@K** | $\|R_K \cap G\| / \|G\|$ (binary relevance, deduplicated ranks). |
-| **Precision@K** | $\|R_K \cap G\| / K$ (denominator is always $K$, including for short result lists). |
-| **MRR** | Mean reciprocal rank $1/\text{rank}_1$ of the first relevant item in $R_K$. |
-| **nDCG@K** | $\text{DCG}@K / \text{IDCG}@K$ with exponential gain $(2^{\text{rel}_i} - 1) / \log_2(i + 1)$ for graded relevance. |
-| **Hit Rate@K / MAP@K** | Binary success in top-K (`Hit Rate@K`) and Mean Average Precision normalized by $\min(\|G\|, K)$ (`MAP@K`). |
-| **Latency & Throughput** | Stage-separated build, retrieval, and rerank timings; mean, median, P95 latency (`ms`), and `QPS`. |
-
----
-
-## 15. Architecture Overview
-
-RAGBench is a **modular monolith** under `src/ragbench/` with strict separation between presentation (`app/`), orchestration (`experiments/runner.py`), domain models & validation (`domain/`), chunking/embeddings/retrieval (`chunking/`, `embeddings/`, `retrieval/`), caching/storage (`caching/`, `storage/`), and reporting (`reporting/`). `src/ragbench/` has zero Streamlit imports and zero circular dependencies.
-
----
-
-## 16. Architecture Diagram
-
-```mermaid
-flowchart TD
-    UI["Streamlit Dashboard (app/dashboard.py + 6 pages)"] --> APP["Unified Experiment Runner (experiments/runner.py)"]
-    APP --> VAL["Domain & Validation (domain/models.py, validation.py)"]
-    APP --> ING["Ingestion (scifact.py, custom.py, sample.py)"]
-    APP --> CHK["Chunking (fixed.py, sentence.py, section.py)"]
-    CHK --> EMB["LocalTransformerEmbedder (embeddings/local.py)"]
-    EMB --> CACHE["EmbeddingCache (caching/cache.py)"]
-    APP --> RET["Retriever Protocol (retrieval/base.py)"]
-    CHK --> BM25["BM25Retriever"]
-    EMB --> DENSE["DenseRetriever (NumPy float32)"]
-    BM25 --> HYB["HybridRRFRetriever"]
-    DENSE --> HYB
-    BM25 --> RET
-    DENSE --> RET
-    HYB --> RET
-    RET --> RR["Optional Cross-Encoder Reranker (reranker.py)"]
-    RR --> EVAL["Evaluation & Stats (metrics.py, stats.py)"]
-    RET --> EVAL
-    EVAL --> DB["SQLiteStore WAL (storage/sqlite.py)"]
-    DB --> EXP["Exports & Drill-Down (export.py, manifest.py, drilldown.py)"]
+```bash
+pip install -e ".[dev]"
 ```
 
+Alternatively, install dependencies from the requirements file:
+
+```bash
+pip install -r requirements.txt
+```
+
+## 1.4 Verify Installation
+
+Check the installed package version:
+
+```bash
+python -c "import ragbench; print(ragbench.__version__)"
+```
+
+Run the test suite:
+
+```bash
+pytest -q
+```
+
+## 1.5 Launch the Dashboard
+
+Run the following command:
+
+```bash
+streamlit run app/dashboard.py
+```
+
+Open the application in your browser:
+
+**http://localhost:8501**
+
+The RAGBench dashboard should now be accessible.
+
+## 1.6 Run Your First Experiment
+
+Follow these steps after opening the dashboard.
+
+1. Navigate to **Dataset Manager**.
+2. Select **Bundled Sample (Offline)**.
+3. Click **Load Bundled Sample**.
+4. Navigate to **Pipeline Configuration**.
+5. Select `fixed` as the chunking strategy.
+6. Set `chunk_size = 256`.
+7. Set `chunk_overlap = 32`.
+8. Select `bm25` as the retrieval algorithm.
+9. Set `top_k = 10`.
+10. Click **Validate & Save Configuration**.
+11. Navigate to **Run Experiments**.
+12. Click **Run Experiment**.
+
+Once the experiment finishes, inspect the evaluation metrics and retrieved passages.
+
+You can also explore experiment comparisons, question-level analysis, regression detection, and reports.
+
+## 1.7 Stop the Application
+
+Press the following keyboard shortcut in the terminal:
+
+```text
+Ctrl + C
+```
+
+**Installation Notes:**
+
+- The bundled sample dataset and BM25 retrieval support offline execution.
+- Dense retrieval and Cross-Encoder models may need to be downloaded during their first use.
+- Keep the virtual environment activated when running the application.
+- If PowerShell blocks activation, use an appropriate terminal or configure the execution policy for your environment.
+
 ---
 
-## 17. Benchmark Results Summary
+# 2. Project Overview
 
-Evaluated on **BEIR SciFact** (`test` split: `5,183` docs, `300` queries, `339` qrels, `top_k=10`, `seed=42`, CPU-only i7-1360P). Full analysis in [SCIFACT_BENCHMARK_STUDY.md](reports/SCIFACT_BENCHMARK_STUDY.md).
+RAGBench is an installable, CPU-first Python benchmarking workbench designed to evaluate, compare, and optimize document and passage retrieval pipelines in Retrieval-Augmented Generation (RAG) systems.
 
-| ID | Configuration | Recall@10 | Precision@10 | MRR | nDCG@10 | Mean Lat (ms) | P95 Lat (ms) |
-|---|---|---|---|---|---|---|---|
+It provides a reproducible environment for testing different document chunking strategies, embedding models, retrieval algorithms, and reranking techniques.
+
+The platform includes a Streamlit dashboard for configuring experiments, running benchmarks, analyzing retrieval quality, comparing results, and exporting reports.
+
+Unlike end-to-end RAG evaluation systems that evaluate generated answers, RAGBench focuses specifically on the **retrieval stage**. This makes it possible to measure retrieval performance independently of the language model.
+
+### Key Objectives
+
+- Evaluate different document chunking strategies.
+- Compare sparse, dense, and hybrid retrieval approaches.
+- Measure retrieval quality using standard information retrieval metrics.
+- Analyze latency and computational performance.
+- Maintain reproducible experiment records.
+- Identify performance regressions between experiments.
+- Export evaluation results for further analysis.
+
+---
+
+# 3. Problem Statement
+
+Retrieval quality is a critical component of Retrieval-Augmented Generation systems.
+
+However, selecting an effective retrieval pipeline is challenging because different chunking strategies, embedding models, and retrieval algorithms can produce different results.
+
+Common challenges include:
+
+- Difficulty comparing retrieval configurations under identical conditions.
+- Inconsistent evaluation datasets and experiment settings.
+- Lack of detailed query-level retrieval analysis.
+- Trade-offs between retrieval quality, latency, and computational cost.
+- Difficulty identifying performance regressions after configuration changes.
+- Limited reproducibility of benchmarking experiments.
+
+RAGBench addresses these challenges through a configurable and reproducible retrieval evaluation workbench.
+
+---
+
+# 4. Research Objectives
+
+The project focuses on the following research objectives:
+
+1. Compare fixed-size, sentence-based, and section-aware chunking.
+2. Evaluate BM25, Dense, and Hybrid RRF retrieval.
+3. Investigate the impact of Cross-Encoder reranking.
+4. Measure retrieval effectiveness using standard IR metrics.
+5. Analyze retrieval latency and query throughput.
+6. Compare experiment results using statistical analysis.
+7. Detect regressions between historical experiment runs.
+8. Maintain reproducible experiment configurations and results.
+
+---
+
+# 5. Key Features
+
+## 5.1 Dataset Management
+
+- Bundled offline sample dataset.
+- Support for custom corpus and query datasets.
+- Optional relevance judgments (qrels).
+- JSONL, CSV, and TSV dataset formats.
+- Dataset validation and duplicate detection.
+- Retrieval-only evaluation when qrels are unavailable.
+
+## 5.2 Configurable Chunking
+
+Three chunking strategies are supported:
+
+- Fixed-size chunking.
+- Sentence-based chunking.
+- Section-aware chunking.
+
+Users can configure chunk size and overlap where applicable.
+
+## 5.3 Multiple Retrieval Algorithms
+
+- BM25 sparse retrieval.
+- Dense vector retrieval.
+- Hybrid retrieval using Reciprocal Rank Fusion (RRF).
+- Optional Cross-Encoder reranking.
+
+## 5.4 Evaluation Metrics
+
+RAGBench evaluates retrieval quality using:
+
+- Recall@K
+- Precision@K
+- Mean Reciprocal Rank (MRR)
+- Normalized Discounted Cumulative Gain (nDCG@K)
+- Hit Rate@K
+- Mean Average Precision (MAP@K)
+
+Performance analysis includes:
+
+- Mean latency.
+- Median latency.
+- P95 latency.
+- Queries per second (QPS).
+- Bootstrap confidence intervals.
+- Paired permutation comparisons.
+
+## 5.5 Experiment Management
+
+- Reproducible experiment configurations.
+- Persistent SQLite experiment history.
+- Experiment comparison.
+- Query-level retrieval inspection.
+- Historical experiment tracking.
+- Regression detection.
+
+## 5.6 Reporting and Export
+
+- CSV export.
+- JSON export.
+- Retrieval ranking inspection.
+- Performance comparisons.
+- Experiment reports.
+
+---
+
+# 6. Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Dashboard | Streamlit |
+| Data Processing | Pandas, NumPy |
+| Sparse Retrieval | rank-bm25 |
+| Dense Retrieval | Transformers, PyTorch |
+| Embedding Model | all-MiniLM-L6-v2 |
+| Reranking | Cross-Encoder |
+| Visualization | Plotly |
+| Database | SQLite |
+| Testing | Pytest |
+| Caching | NumPy, SHA-256 |
+| Statistical Analysis | NumPy, SciPy-based statistical methods where implemented |
+
+---
+
+# 7. Dashboard Modules
+
+RAGBench provides the following dashboard modules.
+
+## 7.1 Overview
+
+Provides a summary of benchmark experiments, datasets, and retrieval performance.
+
+## 7.2 Dataset Manager
+
+Allows users to load the bundled sample dataset or upload custom datasets.
+
+## 7.3 Pipeline Configuration
+
+Provides configuration options for:
+
+- Chunking strategy.
+- Chunk size.
+- Chunk overlap.
+- Embedding configuration.
+- Retrieval algorithm.
+- Top-K retrieval depth.
+- Reranking options.
+
+## 7.4 Run Experiments
+
+Executes configured retrieval experiments and stores the results.
+
+## 7.5 Compare Experiments
+
+Compares multiple experiment configurations using retrieval metrics and latency.
+
+## 7.6 Question Analysis
+
+Allows inspection of individual queries, relevant documents, retrieved results, and missed relevant documents.
+
+## 7.7 Reports and Export
+
+Provides experiment reports and export options.
+
+## 7.8 Regression Analysis
+
+Introduced in v1.2.0, this module helps identify performance regressions by comparing historical experiments.
+
+---
+
+# 8. Dataset Formats
+
+RAGBench supports custom datasets in JSONL, CSV, and TSV formats.
+
+## 8.1 Corpus Dataset
+
+The corpus contains documents or passages used for retrieval.
+
+Required fields:
+
+| Field | Description |
+|---|---|
+| document_id | Unique document identifier |
+| text | Document content |
+
+Optional fields include title, source, and metadata.
+
+Example:
+
+```json
+{"document_id":"doc_001","text":"Machine learning is a field of artificial intelligence.","title":"Introduction to ML"}
+{"document_id":"doc_002","text":"Retrieval systems search relevant information from a collection.","title":"Information Retrieval"}
+```
+
+## 8.2 Query Dataset
+
+The query dataset contains user questions or search queries.
+
+Required fields:
+
+| Field | Description |
+|---|---|
+| query_id | Unique query identifier |
+| question | Query text |
+
+Example:
+
+```json
+{"query_id":"q_001","question":"What is machine learning?"}
+{"query_id":"q_002","question":"How does information retrieval work?"}
+```
+
+## 8.3 Relevance Judgments (Qrels)
+
+Qrels define which documents are relevant to each query.
+
+Required fields:
+
+| Field | Description |
+|---|---|
+| query_id | Query identifier |
+| relevant_id | Relevant document identifier |
+| score | Relevance grade (non-negative) |
+
+Example:
+
+```json
+{"query_id":"q_001","relevant_id":"doc_001","score":2}
+{"query_id":"q_002","relevant_id":"doc_002","score":1}
+```
+
+Qrels are optional. Without qrels, RAGBench can run retrieval-only experiments, but relevance-based evaluation metrics are suppressed.
+
+### Dataset Validation
+
+The ingestion process checks for:
+
+- Duplicate identifiers.
+- Missing required fields.
+- Empty document or query content.
+- Unknown document references in qrels.
+- Invalid or negative relevance scores.
+
+The custom upload size limit is 50 MB.
+
+---
+
+# 9. Chunking Strategies
+
+RAGBench supports three document chunking approaches.
+
+## 9.1 Fixed-Size Chunking
+
+Splits documents into chunks based on a configured size.
+
+Features:
+
+- Word-based or character-based chunking.
+- Configurable chunk size.
+- Configurable overlap.
+
+## 9.2 Sentence-Based Chunking
+
+Splits documents using sentence boundaries.
+
+This approach aims to preserve sentence-level context and reduce unnecessary sentence fragmentation.
+
+## 9.3 Section-Aware Chunking
+
+Uses document structure to identify sections.
+
+Features include:
+
+- Markdown heading detection.
+- Structured heading detection.
+- Section-based document segmentation.
+- Fallback behavior for documents without recognized headings.
+
+### Deterministic Chunk IDs
+
+Generated chunks use deterministic identifiers, such as:
+
+```text
+doc_001::chunk_0001
+doc_001::chunk_0002
+```
+
+This helps maintain consistent document and chunk references across experiments.
+
+---
+
+# 10. Retrieval Architecture
+
+RAGBench supports multiple retrieval approaches.
+
+## 10.1 BM25 Retrieval
+
+BM25 is a sparse lexical retrieval algorithm based on term frequency and inverse document frequency.
+
+Implementation uses `rank-bm25`.
+
+Tokenization uses lowercase word tokens.
+
+When chunk-level results are evaluated at document level, the maximum chunk score is used for document aggregation.
+
+## 10.2 Dense Retrieval
+
+Dense retrieval converts text into numerical vector representations.
+
+The default embedding model is:
+
+```text
+all-MiniLM-L6-v2
+```
+
+Implementation characteristics:
+
+- Transformer-based embeddings.
+- Mean pooling.
+- L2 normalization.
+- NumPy float32 dot-product similarity.
+- Exact similarity search.
+
+No FAISS dependency is required for the exact NumPy retrieval implementation.
+
+## 10.3 Hybrid Retrieval
+
+Hybrid retrieval combines BM25 and dense retrieval using Reciprocal Rank Fusion.
+
+RRF formula:
+
+\[
+RRF(d)=\sum_{r \in R}\frac{1}{k_{rrf}+rank_r(d)}
+\]
+
+Where:
+
+- \(d\) represents a document.
+- \(R\) represents the ranking lists.
+- \(rank_r(d)\) represents the document rank in ranking list \(r\).
+- \(k_{rrf}\) is the RRF constant.
+
+The configured default is:
+
+```text
+k_rrf = 60
+```
+
+Candidate depth:
+
+```text
+50
+```
+
+## 10.4 Cross-Encoder Reranking
+
+Cross-Encoder reranking reorders retrieved candidates based on query-document relevance.
+
+The configured model is:
+
+```text
+cross-encoder/ms-marco-MiniLM-L-6-v2
+```
+
+The reranker processes the top 20 candidates in the described benchmark configuration.
+
+---
+
+# 11. Evaluation Metrics
+
+RAGBench evaluates retrieval quality using standard information retrieval metrics.
+
+| Metric | Description |
+|---|---|
+| Recall@K | Proportion of relevant documents retrieved within the top K |
+| Precision@K | Proportion of the top K retrieved documents that are relevant |
+| MRR | Reciprocal rank of the first relevant result, averaged across queries |
+| nDCG@K | Ranking quality with graded relevance and position-based discounting |
+| Hit Rate@K | Proportion of queries with at least one relevant result in the top K |
+| MAP@K | Mean average precision across evaluated queries |
+
+### Performance Metrics
+
+| Metric | Description |
+|---|---|
+| Mean Latency | Average retrieval time |
+| Median Latency | Middle retrieval-time observation |
+| P95 Latency | 95th percentile retrieval latency |
+| QPS | Queries processed per second |
+
+### Statistical Analysis
+
+RAGBench also supports:
+
+- Bootstrap confidence intervals.
+- Paired permutation comparisons.
+- Experiment-level performance comparisons.
+
+---
+
+# 12. System Architecture
+
+RAGBench uses a modular architecture that separates the dashboard from the core benchmarking logic.
+
+### Main Components
+
+1. **Presentation Layer:** Streamlit dashboard and pages.
+2. **Experiment Runner:** Coordinates experiment execution.
+3. **Domain Layer:** Core experiment and configuration structures.
+4. **Ingestion Layer:** Loads and validates datasets.
+5. **Chunking Layer:** Generates document chunks.
+6. **Embedding Layer:** Generates and caches vector embeddings.
+7. **Retrieval Layer:** Executes BM25, Dense, and Hybrid retrieval.
+8. **Reranking Layer:** Performs Cross-Encoder reranking.
+9. **Evaluation Layer:** Computes retrieval metrics and statistical analysis.
+10. **Storage Layer:** Persists experiments and rankings in SQLite.
+11. **Reporting Layer:** Generates exports and experiment reports.
+
+The core `src/ragbench/` package is designed to operate independently of Streamlit.
+
+---
+
+# 13. Caching and Persistence
+
+## 13.1 Embedding Cache
+
+RAGBench uses a disk-based embedding cache.
+
+Features:
+
+- SHA-256-based cache keys.
+- NumPy `.npy` embedding files.
+- `.meta.json` metadata files.
+- Reuse of previously generated embeddings.
+
+This reduces repeated embedding computation.
+
+## 13.2 SQLite Persistence
+
+SQLite provides persistent experiment storage.
+
+Features:
+
+- WAL mode.
+- Transactional persistence.
+- Experiment status tracking.
+- Query-level ranking storage.
+- Reproducibility manifests.
+- Historical experiment records.
+
+---
+
+# 14. Benchmark Results
+
+RAGBench was evaluated using the SciFact benchmark.
+
+### Benchmark Dataset
+
+| Parameter | Value |
+|---|---:|
+| Dataset | SciFact |
+| Test Documents | 5,183 |
+| Queries | 300 |
+| Relevance Judgments | 339 |
+| Top-K | 10 |
+| Random Seed | 42 |
+| Hardware | Intel Core i7-1360P |
+| Execution | CPU |
+
+### Experimental Results
+
+| ID | Configuration | Recall@10 | Precision@10 | MRR | nDCG@10 | Mean Latency (ms) | P95 Latency (ms) |
+|---|---|---:|---:|---:|---:|---:|---:|
 | E01 | Fixed + BM25 | 0.7640 | 0.0840 | 0.6195 | 0.6495 | 52.32 | 97.67 |
 | E02 | Sentence + BM25 | 0.7707 | 0.0847 | 0.6121 | 0.6465 | 44.53 | 81.96 |
 | E03 | Section + BM25 | 0.7740 | 0.0850 | 0.6176 | 0.6503 | 43.66 | 80.09 |
 | E04 | Fixed + Dense | 0.7943 | 0.0890 | 0.6065 | 0.6500 | 29.46 | 41.32 |
-| E05 | Sentence + Dense | 0.8023 | 0.0907 | 0.6049 | 0.6493 | **27.83** | **39.50** |
+| E05 | Sentence + Dense | 0.8023 | 0.0907 | 0.6049 | 0.6493 | 27.83 | 39.50 |
 | E06 | Section + Dense | 0.7977 | 0.0893 | 0.6129 | 0.6545 | 44.30 | 51.64 |
-| E07 | Fixed + Hybrid RRF | 0.8184 | 0.0907 | **0.6574** | **0.6923** | 122.28 | 178.17 |
+| E07 | Fixed + Hybrid RRF | 0.8184 | 0.0907 | 0.6574 | 0.6923 | 122.28 | 178.17 |
 | E08 | Sentence + Hybrid RRF | 0.8206 | 0.0917 | 0.6522 | 0.6903 | 124.16 | 194.43 |
 | E09 | Section + Hybrid RRF | 0.8251 | 0.0913 | 0.6506 | 0.6898 | 109.53 | 174.12 |
-| E10 | Fixed + Hybrid RRF + Reranker | 0.8247 | 0.0923 | 0.6524 | 0.6875 | 825.95 | 963.57 |
-| E11 | Sentence + Hybrid RRF + Reranker | 0.8297 | **0.0930** | 0.6541 | 0.6904 | 875.81 | 972.30 |
-| E12 | Section + Hybrid RRF + Reranker | **0.8314** | **0.0930** | 0.6546 | 0.6908 | 693.27 | 1254.60 |
+| E10 | Fixed + Hybrid + Reranker | 0.8247 | 0.0923 | 0.6524 | 0.6875 | 825.95 | 963.57 |
+| E11 | Sentence + Hybrid + Reranker | 0.8297 | 0.0930 | 0.6541 | 0.6904 | 875.81 | 972.30 |
+| E12 | Section + Hybrid + Reranker | 0.8314 | 0.0930 | 0.6546 | 0.6908 | 693.27 | 1254.60 |
+
+For detailed methodology and analysis, see:
+
+`reports/SCIFACT_BENCHMARK_STUDY.md`
 
 ---
 
-## 18. Research Findings and Limitations
+# 15. Research Findings
 
-- **Key Findings:**
-  - **Best `MRR` (`0.6574`) & `nDCG@10` (`0.6923`):** `E07` (`Fixed + Hybrid RRF`) provides the strongest quality/latency trade-off (`122.28 ms` mean).
-  - **Highest `Recall@10` (`0.8314`):** `E12` (`Section + Hybrid RRF + Reranker`), at `693.27 ms` mean (`1254.60 ms` P95) due to CPU Cross-Encoder scoring.
-  - **Lowest Latency (`27.83 ms` mean, `39.50 ms` P95):** `E05` (`Sentence + Dense`) with `0.8023` Recall@10.
-  - **Embedding Cache Impact:** Cold CPU embedding took `251.57–431.71 s` (`E04`–`E06`); cached runs (`E07`–`E12`) dropped build time to `4.51–16.25 s`.
-- **Limitations:**
-  - Evaluated on a single primary benchmark (`BeIR/scifact` short abstracts) on CPU-only hardware.
-  - Indian Contract Act, 1872 acquisition from India Code was deferred due to SPA/REST API restrictions and is not integrated.
-  - **SciFact Loading & Windows Limitation:** `load_scifact()` uses Hugging Face Parquet files (`BeIR/scifact`) as primary, and automatically falls back to a pure-Python stdlib BEIR `scifact.zip` JSONL/TSV loader when Windows Application Control blocks `pyarrow/_parquet.pyd`.
+The benchmark results indicate several important observations.
 
----
+### 15.1 Hybrid Retrieval
 
-## 19. Reproducibility
+Hybrid RRF retrieval provides a strong quality-latency trade-off.
 
-- Repeat-run determinism was explicitly verified on `E01` (BM25), `E04` (Dense), and `E07` (Hybrid RRF): **100% identical** retrieved document IDs, rankings, and quality metrics across runs (query latency varies naturally across runs).
-- Every `v1.1.0+` run persists a `reproducibility_manifest` in SQLite containing dataset fingerprint, split, full config, model IDs/revisions, seed, software versions, and hardware info.
+Experiment E07 achieved the highest MRR and nDCG@10 among the listed experiments.
 
----
+### 15.2 Dense Retrieval
 
-## 20. Troubleshooting
+Sentence-based dense retrieval (E05) achieved the lowest mean latency among the listed experiments.
 
-- **Windows Application Control blocks `.pyd` DLLs (`pyarrow.dataset`, `pyarrow._parquet`, `faiss`, `pymupdf`):**
-  - RAGBench avoids `datasets`, `sentence-transformers`, `faiss`, and `pymupdf` at runtime, using `transformers` + `torch` + `NumPy`.
-  - When `pyarrow._parquet.pyd` is blocked, `load_scifact()` automatically falls back to the stdlib BEIR `scifact.zip` JSONL/TSV loader.
-- **Hugging Face model download or offline cache issues:**
-  - Models (`all-MiniLM-L6-v2`, `ms-marco-MiniLM-L-6-v2`) cache in `~/.cache/huggingface/hub`. Ensure internet on first download; if offline afterward, embedder/reranker revision resolution falls back safely.
-- **Slow SciFact fallback download (`scifact.zip`):**
-  - TU Darmstadt's BEIR host can take ~3–5 minutes for `2.8 MB` on cold download. Once cached in `~/.cache/ragbench/scifact.zip`, subsequent loads are instantaneous. For quick offline testing, use **Bundled Sample (Offline)** in **Dataset Manager**.
-- **Streamlit port `8501` already in use:**
-  ```powershell
-  streamlit run app/dashboard.py --server.port 8502
-  ```
-- **Insufficient RAM during local model loading (CPU systems):**
-  - Avoid running Dense + Cross-Encoder simultaneously on `<2 GB` free RAM, or reduce `batch_size` (`16`) and `rerank_candidates` (`10`).
-- **Editable install in an existing Anaconda environment:**
-  ```powershell
-  pip install -e . --no-deps --no-build-isolation
-  ```
+### 15.3 Section-Aware Chunking
+
+Section-aware hybrid retrieval with reranking (E12) achieved the highest Recall@10.
+
+### 15.4 Cross-Encoder Reranking
+
+Reranking improved recall in the tested configurations, but introduced substantially higher latency.
+
+### 15.5 Embedding Cache
+
+Cold embedding generation took approximately 251.57–431.71 seconds in the reported experiments.
+
+Cached runs reduced build time to approximately 4.51–16.25 seconds.
 
 ---
 
-## 21. Uninstallation
+# 16. Reproducibility
 
-1. **Stop the Streamlit server:** Press `Ctrl+C` in the terminal running `streamlit run app/dashboard.py`.
-2. **Uninstall the `ragbench` package:**
-   ```powershell
-   pip uninstall -y ragbench
-   ```
-3. **Remove the virtual environment (if created):**
-   ```powershell
-   deactivate
-   Remove-Item -Recurse -Force .venv
-   ```
-4. **Optionally remove local artifacts and caches:**
-   > **Warning:** `~/.cache/huggingface/hub` may be shared with other Hugging Face or PyTorch applications on your machine. Only delete it if you no longer need those cached models elsewhere.
-   ```powershell
-   Remove-Item -Recurse -Force artifacts, .pytest_cache
-   Remove-Item -Recurse -Force "$env:USERPROFILE\.cache\ragbench"
-   ```
+RAGBench is designed to make experiment results reproducible.
+
+The experiment manifest records information such as:
+
+- Dataset fingerprint.
+- Dataset split.
+- Pipeline configuration.
+- Model revisions.
+- Random seed.
+- Software versions.
+- Hardware information.
+
+Repeated experiments for E01, E04, and E07 produced identical retrieved document IDs, rankings, and quality metrics in the reported verification.
+
+Latency can vary between executions because of runtime and system conditions.
 
 ---
 
-## 22. Repository Structure
+# 17. Regression Analysis
+
+Introduced in **v1.2.0**, Regression Analysis helps identify changes in retrieval performance across historical experiments.
+
+The feature supports:
+
+- Historical experiment comparison.
+- Retrieval metric regression detection.
+- Performance change inspection.
+- Experiment history analysis.
+
+It helps users identify whether a new pipeline configuration improves or degrades retrieval performance relative to a previous baseline.
+
+---
+
+# 18. Testing
+
+RAGBench includes unit and integration tests.
+
+Run the test suite:
+
+```bash
+pytest -q
+```
+
+The tests cover core project components, including:
+
+- Chunking.
+- Retrieval.
+- Evaluation metrics.
+- Storage.
+- Export.
+- Regression analysis.
+- Experiment workflows.
+
+---
+
+# 19. Project Structure
 
 ```text
 RAGBench/
+│
 ├── app/
 │   ├── dashboard.py
 │   ├── state.py
 │   ├── ui.py
-│   └── pages/ (1_Dataset_Manager.py .. 7_Regression_Analysis.py)
+│   └── pages/
+│       ├── 1_Dataset_Manager.py
+│       ├── 2_Pipeline_Configuration.py
+│       ├── 3_Run_Experiments.py
+│       ├── 4_Compare_Experiments.py
+│       ├── 5_Question_Analysis.py
+│       ├── 6_Reports_Export.py
+│       └── 7_Regression_Analysis.py
+│
 ├── configs/
 │   └── sample_bm25.json
-├── src/ragbench/
-│   ├── caching/
-│   ├── chunking/
-│   ├── domain/
-│   ├── embeddings/
-│   ├── evaluation/
-│   ├── experiments/
-│   ├── ingestion/
-│   ├── reporting/
-│   ├── retrieval/
-│   └── storage/
+│
 ├── data/
-│   └── sample/ (10-doc offline sample corpus, queries, qrels)
+│   └── sample/
+│
+├── src/
+│   └── ragbench/
+│       ├── caching/
+│       ├── chunking/
+│       ├── domain/
+│       ├── embeddings/
+│       ├── evaluation/
+│       ├── experiments/
+│       ├── ingestion/
+│       ├── reporting/
+│       ├── retrieval/
+│       └── storage/
+│
 ├── scripts/
 │   ├── run_day1_baseline.py
 │   └── run_benchmark_study.py
+│
 ├── reports/
-│   ├── SCIFACT_BENCHMARK_STUDY.md
-│   └── scifact_12config_results.json
+│   └── SCIFACT_BENCHMARK_STUDY.md
+│
 ├── tests/
-│   ├── unit/
-│   └── integration/
+│
 ├── pyproject.toml
 ├── requirements.txt
 ├── README.md
@@ -385,9 +797,108 @@ RAGBench/
 
 ---
 
-## 23. References, Attribution and Licenses
+# 20. Optional Command-Line Workflows
 
-- **Dataset Attribution:** `BeIR/scifact` and `BeIR/scifact-qrels` (Wadden et al., 2020; Thakur et al., 2021) — licensed under `cc-by-sa-4.0`.
-- **Bundled Sample (`data/sample/`):** Original 10-document synthetic sample authored for RAGBench offline verification.
-- **Models:** `sentence-transformers/all-MiniLM-L6-v2` (Apache-2.0), `cross-encoder/ms-marco-MiniLM-L-6-v2` (Apache-2.0).
-- **Method Reference:** Cormack et al. (2009), *Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods*.
+RAGBench also provides command-line entry points where configured.
+
+Run the sample configuration:
+
+```bash
+ragbench-run --config configs/sample_bm25.json
+```
+
+Run the baseline script:
+
+```bash
+python scripts/run_day1_baseline.py
+```
+
+Run the benchmark study:
+
+```bash
+python scripts/run_benchmark_study.py
+```
+
+The Streamlit dashboard remains the primary graphical interface.
+
+---
+
+# 21. Limitations and Future Improvements
+
+Current limitations include:
+
+- The primary reported benchmark study uses SciFact.
+- Benchmark execution is CPU-oriented.
+- The Indian Contract Act dataset acquisition was deferred because of India Code SPA/API access limitations.
+- Some Windows environments may encounter PyArrow DLL loading issues; a standard-library BEIR ZIP fallback is available in the described implementation.
+- Custom uploads in the cloud deployment are session-dependent.
+- SQLite data in the cloud deployment may reset after sleeping or redeployment.
+
+Potential future improvements include:
+
+- Additional benchmark datasets.
+- More embedding models.
+- GPU acceleration.
+- Additional retrieval algorithms.
+- Expanded benchmark reporting.
+- More deployment and persistence options.
+
+---
+
+# 22. Deployment
+
+The project includes a Streamlit-based dashboard and a deployed demo.
+
+**Live Demo:** https://ragbench-32y79rfxqbmqf6vedmyrd5.streamlit.app/
+
+To run the application locally:
+
+```bash
+streamlit run app/dashboard.py
+```
+
+---
+
+# 23. Uninstallation
+
+To remove the local virtual environment, deactivate it first:
+
+```bash
+deactivate
+```
+
+Then delete the `.venv` directory.
+
+On Windows PowerShell:
+
+```powershell
+Remove-Item -Recurse -Force .venv
+```
+
+This removes the project's virtual environment without deleting your source code.
+
+---
+
+# 24. References
+
+1. Thakur, N., et al. (2021). *BEIR: A Heterogeneous Benchmark for Zero-shot Evaluation of Information Retrieval Models.*
+2. Wadden, D., et al. (2020). *Fact or Fiction: Verifying Scientific Claims.*
+3. Cormack, G. V., Clarke, C. L. A., and Buettcher, S. (2009). *Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods.*
+4. SciFact dataset: [BEIR Benchmark](https://github.com/beir-cellar/beir)
+5. Sentence Transformers: [Documentation](https://www.sbert.net/)
+6. Hugging Face Transformers: [Documentation](https://huggingface.co/docs/transformers)
+7. Streamlit: [Documentation](https://docs.streamlit.io/)
+
+---
+
+# Author and Project
+
+**RAGBench — Reproducible RAG Retrieval Evaluation Workbench**
+
+**Repository:** https://github.com/Anish-IT-eng/RAGBench
+
+**Live Application:** https://ragbench-32y79rfxqbmqf6vedmyrd5.streamlit.app/
+
+**Version:** v1.2.0
+
+**Developed as a retrieval benchmarking and evaluation workbench for Retrieval-Augmented Generation systems.**
