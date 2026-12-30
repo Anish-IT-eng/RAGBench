@@ -48,9 +48,19 @@ run_map = {
 run_ids = list(run_map.keys())
 
 st.subheader("1. Select Baseline & Candidate Experiments")
+if len(experiments) == 1:
+    st.warning(
+        "Only **1** completed experiment is stored in the database. "
+        "Run a second experiment with a different chunking or retrieval configuration to compare two runs."
+    )
+    if st.button("Run Second Experiment", type="secondary"):
+        st.switch_page("pages/3_Run_Experiments.py")
+
 c_sel1, c_sel2 = st.columns(2)
 baseline_id = c_sel1.selectbox("Baseline Experiment", run_ids, index=min(1, len(run_ids) - 1), format_func=lambda r: run_map[r])
 candidate_id = c_sel2.selectbox("Candidate Experiment", run_ids, index=0, format_func=lambda r: run_map[r])
+if baseline_id == candidate_id and len(experiments) > 1:
+    st.info(f"Baseline and Candidate are both `{baseline_id}` — all metric deltas will be zero.")
 
 with st.expander("Threshold Configuration", expanded=False):
     t1, t2, t3 = st.columns(3)
