@@ -8,7 +8,7 @@ import ragbench
 
 def test_version_alignment():
     pyproject = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
-    assert pyproject["project"]["version"] == ragbench.__version__ == "1.1.3"
+    assert pyproject["project"]["version"] == ragbench.__version__ == "1.2.0"
 
 
 def test_required_dependencies_declared():

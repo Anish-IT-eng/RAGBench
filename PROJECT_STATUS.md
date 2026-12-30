@@ -1,7 +1,7 @@
 # RAGBench Project Status
 
 ## Overall Completion Status
-**v1.1.3 Release Ready (`main` @ `4b8c9e0` prior commit)**
+**v1.2.0 Release Ready (Experiment Regression Detection Implemented)**
 
 ## Completed Milestones
 - **v1.0.0 (Day 1–5):** Modular monolith, SciFact loader, 3 chunkers, BM25/Dense/Hybrid RRF/CrossEncoder, 12-config SciFact study (`artifacts/ragbench.db`, `reports/scifact_12config_results.json`), `README.md`, `SCIFACT_BENCHMARK_STUDY.md`, and `RAGBench-v1.0.0.zip` (SHA-256 `30b209dcc9c6fa5ceface20038be964944e0e9bd7c5c08586e7161df5b2f47b3`).

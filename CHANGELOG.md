@@ -2,6 +2,19 @@
 
 All notable changes to **RAGBench** are documented in this file.
 
+## [1.2.0] — 2026-12-30
+
+### Added
+- **Experiment Regression Detection (`ragbench.evaluation.regression`):**
+  - `compare_experiments_for_regression()` and `validate_experiment_compatibility()` comparing baseline vs. candidate `Recall@K`, `MRR`, `nDCG@K`, `Mean Latency (ms)`, and `Index Size (bytes)` with absolute/percentage deltas and configurable `RegressionThresholds` (`Improved`, `Warning`, `Regression`, `Inconclusive`).
+  - Per-question regression breakdown (`Improved`, `Degraded`, `Unchanged`), newly retrieved relevant passages, lost relevant passages, and gold passage rank changes.
+- **SQLite Persistence & Exports (`sqlite.py`, `export.py`):**
+  - Added non-destructive `regression_comparisons` table (`save_regression_comparison`, `get_regression_comparison`, `list_regression_comparisons`).
+  - Added `export_regression_csv()` and `export_regression_json()`.
+- **Streamlit Regression Analysis Page (`app/pages/7_Regression_Analysis.py`):**
+  - Baseline/candidate selectors, threshold controls, metric delta cards, Plotly quality/latency charts, per-question filterable table, passage drill-down, saved comparison loader, and CSV/JSON downloads.
+- **Tests:** Added `tests/unit/test_regression_detection.py` and `tests/integration/test_regression_page.py`.
+
 ## [1.1.3] — 2026-12-30
 
 ### Added

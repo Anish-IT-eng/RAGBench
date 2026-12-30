@@ -5,7 +5,7 @@
 - **Repository:** https://github.com/Anish-IT-eng/RAGBench
 - **Live Demo (Streamlit Community Cloud):** https://ragbench-32y79rfxqbmqf6vedmyrd5.streamlit.app/
 
-RAGBench (`v1.1.3`) is an installable, CPU-first Python benchmarking workbench and Streamlit dashboard for evaluating **document retrieval** and **passage retrieval** pipelines in Retrieval-Augmented Generation (RAG) systems. It isolates retrieval quality, ranking metrics, stage-separated latency, index footprint, and reproducibility without conflating retrieval with LLM answer generation.
+RAGBench (`v1.2.0`) is an installable, CPU-first Python benchmarking workbench and Streamlit dashboard for evaluating **document retrieval** and **passage retrieval** pipelines in Retrieval-Augmented Generation (RAG) systems. It isolates retrieval quality, ranking metrics, stage-separated latency, index footprint, and reproducibility without conflating retrieval with LLM answer generation.
 
 ---
 
@@ -173,6 +173,7 @@ python scripts/run_benchmark_study.py
 | **Compare Experiments** | Dataset-scoped side-by-side table, Plotly quality/latency/build/footprint charts, and paired statistical comparison for 2 selected runs. |
 | **Question Analysis** | Full gold and retrieved passage/document text, `document_id`/`chunk_id`/`section`/`page` metadata, RRF component breakdown, and missed gold items. |
 | **Reports Export** | Download Query-Level Results (CSV), Config & Summary (JSON), Reproducibility Manifest (JSON), and Comparison Results (CSV). |
+| **Regression Analysis** | Compare a baseline vs. candidate run with compatibility checks, configurable thresholds (`Improved` / `Warning` / `Regression` / `Inconclusive`), per-question deltas, SQLite persistence, and CSV/JSON export. |
 
 ---
 
@@ -349,7 +350,10 @@ RAGBench/
 ├── app/
 │   ├── dashboard.py
 │   ├── state.py
-│   └── pages/ (1_Dataset_Manager.py .. 6_Reports_Export.py)
+│   ├── ui.py
+│   └── pages/ (1_Dataset_Manager.py .. 7_Regression_Analysis.py)
+├── configs/
+│   └── sample_bm25.json
 ├── src/ragbench/
 │   ├── caching/
 │   ├── chunking/
@@ -373,6 +377,7 @@ RAGBench/
 │   ├── unit/
 │   └── integration/
 ├── pyproject.toml
+├── requirements.txt
 ├── README.md
 ├── CHANGELOG.md
 └── PROJECT_STATUS.md

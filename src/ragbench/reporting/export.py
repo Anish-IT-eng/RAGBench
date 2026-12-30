@@ -100,3 +100,63 @@ def export_comparison_csv(experiments: list[dict[str, Any]]) -> str:
             row[mk] = agg.get(mk)
         writer.writerow(row)
     return buf.getvalue()
+
+
+def export_regression_csv(report_dict: dict[str, Any]) -> str:
+    """Export per-question regression comparison rows as CSV."""
+    buf = io.StringIO()
+    fieldnames = [
+        "comparison_id",
+        "baseline_run_id",
+        "candidate_run_id",
+        "overall_classification",
+        "query_id",
+        "status",
+        "baseline_mrr",
+        "candidate_mrr",
+        "mrr_delta",
+        "baseline_recall",
+        "candidate_recall",
+        "recall_delta",
+        "baseline_ndcg",
+        "candidate_ndcg",
+        "ndcg_delta",
+        "baseline_latency_ms",
+        "candidate_latency_ms",
+        "latency_delta_ms",
+        "newly_retrieved_relevant",
+        "lost_relevant",
+    ]
+    writer = csv.DictWriter(buf, fieldnames=fieldnames)
+    writer.writeheader()
+    for q in report_dict.get("query_comparisons", []):
+        writer.writerow(
+            {
+                "comparison_id": report_dict.get("comparison_id"),
+                "baseline_run_id": report_dict.get("baseline_run_id"),
+                "candidate_run_id": report_dict.get("candidate_run_id"),
+                "overall_classification": report_dict.get("overall_classification"),
+                "query_id": q.get("query_id"),
+                "status": q.get("status"),
+                "baseline_mrr": q.get("baseline_mrr"),
+                "candidate_mrr": q.get("candidate_mrr"),
+                "mrr_delta": q.get("mrr_delta"),
+                "baseline_recall": q.get("baseline_recall"),
+                "candidate_recall": q.get("candidate_recall"),
+                "recall_delta": q.get("recall_delta"),
+                "baseline_ndcg": q.get("baseline_ndcg"),
+                "candidate_ndcg": q.get("candidate_ndcg"),
+                "ndcg_delta": q.get("ndcg_delta"),
+                "baseline_latency_ms": q.get("baseline_latency_ms"),
+                "candidate_latency_ms": q.get("candidate_latency_ms"),
+                "latency_delta_ms": q.get("latency_delta_ms"),
+                "newly_retrieved_relevant": json.dumps(q.get("newly_retrieved_relevant", [])),
+                "lost_relevant": json.dumps(q.get("lost_relevant", [])),
+            }
+        )
+    return buf.getvalue()
+
+
+def export_regression_json(report_dict: dict[str, Any]) -> str:
+    """Export complete regression report as formatted JSON."""
+    return json.dumps(report_dict, indent=2, sort_keys=True)

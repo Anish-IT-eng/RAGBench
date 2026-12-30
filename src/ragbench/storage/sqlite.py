@@ -83,6 +83,20 @@ class SQLiteStore:
 
                 CREATE INDEX IF NOT EXISTS idx_experiments_dataset ON experiments(dataset_id);
                 CREATE INDEX IF NOT EXISTS idx_query_results_run ON query_results(run_id);
+
+                CREATE TABLE IF NOT EXISTS regression_comparisons (
+                    comparison_id TEXT PRIMARY KEY,
+                    baseline_run_id TEXT NOT NULL,
+                    candidate_run_id TEXT NOT NULL,
+                    dataset_fingerprint TEXT,
+                    metric_changes_json TEXT NOT NULL,
+                    thresholds_json TEXT NOT NULL,
+                    overall_classification TEXT NOT NULL,
+                    report_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_regression_created ON regression_comparisons(created_at DESC);
                 """
             )
             cols = {
@@ -321,3 +335,53 @@ class SQLiteStore:
             raw_details = item.pop("details_json", None)
             item["details"] = json.loads(raw_details) if raw_details else {}
             return item
+
+    def save_regression_comparison(self, report_dict: dict[str, Any]) -> None:
+        """Persist a regression comparison report without altering existing tables."""
+        comp = report_dict.get("compatibility") or {}
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO regression_comparisons (
+                    comparison_id, baseline_run_id, candidate_run_id,
+                    dataset_fingerprint, metric_changes_json, thresholds_json,
+                    overall_classification, report_json, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    report_dict["comparison_id"],
+                    report_dict["baseline_run_id"],
+                    report_dict["candidate_run_id"],
+                    comp.get("dataset_fingerprint"),
+                    json.dumps(report_dict.get("metric_deltas", []), sort_keys=True),
+                    json.dumps(report_dict.get("thresholds", {}), sort_keys=True),
+                    report_dict["overall_classification"],
+                    json.dumps(report_dict, sort_keys=True),
+                    report_dict["created_at"],
+                ),
+            )
+
+    def get_regression_comparison(self, comparison_id: str) -> dict[str, Any] | None:
+        """Retrieve a saved regression comparison report by ID."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM regression_comparisons WHERE comparison_id = ?",
+                (comparison_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            return json.loads(row["report_json"])
+
+    def list_regression_comparisons(self) -> list[dict[str, Any]]:
+        """List saved regression comparisons ordered newest first."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT comparison_id, baseline_run_id, candidate_run_id,
+                       dataset_fingerprint, overall_classification, created_at
+                FROM regression_comparisons
+                ORDER BY created_at DESC
+                """
+            ).fetchall()
+            return [dict(r) for r in rows]
