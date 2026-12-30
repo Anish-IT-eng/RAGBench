@@ -264,6 +264,7 @@ def _evaluate_queries(
     reranker: Any,
     notify: Callable[[str, float], None],
 ) -> tuple[list[QueryResult], dict[str, float]]:
+    has_qrels = any(rel.relevance_score > 0 for rel in bundle.qrels)
     qrel_map: dict[str, dict[str, float]] = defaultdict(dict)
     for rel in bundle.qrels:
         if rel.relevance_score > 0:
@@ -334,20 +335,31 @@ def _evaluate_queries(
         latencies_ms.append(q_latency_ms)
 
         rel_info = qrel_map.get(q.query_id, {})
-        rel_ids = rel_info.keys()
-        q_recall = recall_at_k(retrieved_ids, rel_ids, k=k)
-        q_precision = precision_at_k(retrieved_ids, rel_ids, k=k)
-        q_rr = reciprocal_rank(retrieved_ids, rel_ids, k=k)
-        q_ndcg = ndcg_at_k(retrieved_ids, rel_info, k=k)
-        q_hit = hit_rate_at_k(retrieved_ids, rel_ids, k=k)
-        q_ap = average_precision_at_k(retrieved_ids, rel_ids, k=k)
+        if has_qrels:
+            rel_ids = rel_info.keys()
+            q_recall = recall_at_k(retrieved_ids, rel_ids, k=k)
+            q_precision = precision_at_k(retrieved_ids, rel_ids, k=k)
+            q_rr = reciprocal_rank(retrieved_ids, rel_ids, k=k)
+            q_ndcg = ndcg_at_k(retrieved_ids, rel_info, k=k)
+            q_hit = hit_rate_at_k(retrieved_ids, rel_ids, k=k)
+            q_ap = average_precision_at_k(retrieved_ids, rel_ids, k=k)
 
-        recalls.append(q_recall)
-        precisions.append(q_precision)
-        rrs.append(q_rr)
-        ndcgs.append(q_ndcg)
-        hit_rates.append(q_hit)
-        aps.append(q_ap)
+            recalls.append(q_recall)
+            precisions.append(q_precision)
+            rrs.append(q_rr)
+            ndcgs.append(q_ndcg)
+            hit_rates.append(q_hit)
+            aps.append(q_ap)
+            q_metrics: dict[str, float] = {
+                recall_key: q_recall,
+                precision_key: q_precision,
+                "mrr": q_rr,
+                ndcg_key: q_ndcg,
+                hit_key: q_hit,
+                map_key: q_ap,
+            }
+        else:
+            q_metrics = {}
 
         query_results.append(
             QueryResult(
@@ -356,26 +368,13 @@ def _evaluate_queries(
                 retrieved_ids=retrieved_ids,
                 retrieved_scores=retrieved_scores,
                 relevance_info=rel_info,
-                metrics={
-                    recall_key: q_recall,
-                    precision_key: q_precision,
-                    "mrr": q_rr,
-                    ndcg_key: q_ndcg,
-                    hit_key: q_hit,
-                    map_key: q_ap,
-                },
+                metrics=q_metrics,
                 latency_ms=q_latency_ms,
                 details=details,
             )
         )
 
-    aggregate_metrics = {
-        recall_key: mean_recall_at_k(recalls),
-        precision_key: mean_precision_at_k(precisions),
-        "mrr": mean_reciprocal_rank(rrs),
-        ndcg_key: mean_ndcg_at_k(ndcgs),
-        hit_key: mean_hit_rate_at_k(hit_rates),
-        map_key: mean_average_precision_at_k(aps),
+    aggregate_metrics: dict[str, float] = {
         "mean_latency_ms": statistics.mean(latencies_ms) if latencies_ms else 0.0,
         "median_latency_ms": statistics.median(latencies_ms) if latencies_ms else 0.0,
         "p95_latency_ms": float(np.percentile(latencies_ms, 95)) if latencies_ms else 0.0,
@@ -383,6 +382,17 @@ def _evaluate_queries(
         "mean_retrieval_latency_ms": statistics.mean(retrieval_latencies_ms) if retrieval_latencies_ms else 0.0,
         "mean_rerank_latency_ms": statistics.mean(rerank_latencies_ms) if rerank_latencies_ms else 0.0,
     }
+    if has_qrels:
+        aggregate_metrics.update(
+            {
+                recall_key: mean_recall_at_k(recalls),
+                precision_key: mean_precision_at_k(precisions),
+                "mrr": mean_reciprocal_rank(rrs),
+                ndcg_key: mean_ndcg_at_k(ndcgs),
+                hit_key: mean_hit_rate_at_k(hit_rates),
+                map_key: mean_average_precision_at_k(aps),
+            }
+        )
     return query_results, aggregate_metrics
 
 
@@ -471,6 +481,8 @@ def run_experiment(
             "reranker_model": (config.reranker_model or DEFAULT_RERANKER_MODEL) if config.reranker_enabled else None,
             "reranker_revision": reranker_revision,
             "index_size_method": index_size_method,
+            "has_qrels": any(rel.relevance_score > 0 for rel in bundle.qrels),
+            "evaluation_mode": "evaluated" if any(rel.relevance_score > 0 for rel in bundle.qrels) else "retrieval_only",
             "reproducibility_manifest": manifest,
         }
 

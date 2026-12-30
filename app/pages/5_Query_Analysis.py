@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import sys
 from pathlib import Path
 
@@ -11,16 +12,20 @@ import pandas as pd
 import streamlit as st
 
 from app.state import get_store, init_session_state
+from app.ui import render_app_header
 from ragbench.reporting.drilldown import resolve_query_drilldown
 
 st.set_page_config(page_title="Question Analysis | RAGBench", layout="wide")
 init_session_state()
 store = get_store()
 
-st.title("Question Analysis")
-st.caption("Inspect per-query rankings, gold vs. retrieved passage text, component scores, and missed passages.")
-
 experiments = [e for e in store.list_experiments() if e["status"] == "completed"]
+render_app_header(
+    "Question Analysis",
+    "Inspect original query, gold vs. retrieved passage text, ranks, and missed items",
+    total_runs=len(experiments),
+)
+
 if not experiments:
     st.info("No completed experiments found.")
     st.stop()
@@ -29,7 +34,8 @@ run_map = {
     e["run_id"]: f"{e['run_id']} | {e['dataset_id']} | {e['full_config'].get('chunking_method')} + {e['full_config'].get('retriever_type')}"
     for e in experiments
 }
-selected_run_id = st.selectbox("Select Experiment", list(run_map.keys()), format_func=lambda r: run_map[r])
+c_sel1, c_sel2 = st.columns(2)
+selected_run_id = c_sel1.selectbox("Select Experiment", list(run_map.keys()), format_func=lambda r: run_map[r])
 query_rows = store.get_query_results(selected_run_id)
 
 if not query_rows:
@@ -37,12 +43,14 @@ if not query_rows:
     st.stop()
 
 query_ids = [r["query_id"] for r in query_rows]
-selected_qid = st.selectbox("Select Query ID", query_ids)
+selected_qid = c_sel2.selectbox("Select Query ID", query_ids)
 qres = next(r for r in query_rows if r["query_id"] == selected_qid)
 
 exp = store.get_experiment(selected_run_id)
 ds_bundle = st.session_state["datasets"].get(exp["dataset_id"]) if exp else None
 drill = resolve_query_drilldown(qres, ds_bundle, exp["full_config"] if exp else {})
+summary_rec = store.get_run_summary(selected_run_id) or {}
+is_retrieval_only = (summary_rec.get("resource_info") or {}).get("evaluation_mode") == "retrieval_only"
 
 if not drill["dataset_loaded"]:
     st.warning(
@@ -51,13 +59,17 @@ if not drill["dataset_loaded"]:
     )
 
 if drill["query_text"]:
-    st.subheader("Query Text")
+    st.subheader("Original Query")
     st.info(drill["query_text"])
 
-m_cols = st.columns(len(qres["metrics"]) + 1)
-for idx, (m_name, m_val) in enumerate(sorted(qres["metrics"].items())):
-    m_cols[idx].metric(m_name, f"{m_val:.4f}")
-m_cols[-1].metric("Query Latency", f"{qres['latency_ms']:.2f} ms")
+if is_retrieval_only or not qres["metrics"]:
+    st.info("Retrieval-Only Mode: No gold relevance judgments — quality metrics are suppressed.")
+    st.metric("Query Latency", f"{qres['latency_ms']:.2f} ms")
+else:
+    m_cols = st.columns(len(qres["metrics"]) + 1)
+    for idx, (m_name, m_val) in enumerate(sorted(qres["metrics"].items())):
+        m_cols[idx].metric(m_name, f"{m_val:.4f}")
+    m_cols[-1].metric("Query Latency", f"{qres['latency_ms']:.2f} ms")
 
 left, right = st.columns(2)
 with left:
@@ -77,7 +89,7 @@ with left:
                 if res.title:
                     st.caption(f"Title: {res.title}")
                 if res.resolved and res.text is not None:
-                    st.write(res.text)
+                    st.markdown(f"<div class='passage-box'>{html.escape(res.text)}</div>", unsafe_allow_html=True)
                 else:
                     st.warning(res.status_note or "Passage text unavailable.")
 
@@ -101,7 +113,7 @@ for item in drill["retrieved_items"]:
     res = item["resolved"]
     row = {
         "rank": item["rank"],
-        "relevance": "Relevant" if item["is_relevant"] else "Irrelevant",
+        "relevance": "Unjudged (Retrieval-Only)" if is_retrieval_only else ("Relevant" if item["is_relevant"] else "Irrelevant"),
         "item_id": res.item_id,
         "document_id": res.document_id,
         "chunk_id": res.chunk_id,
@@ -119,7 +131,7 @@ st.dataframe(pd.DataFrame(summary_rows), use_container_width=True, hide_index=Tr
 
 for item in drill["retrieved_items"]:
     res = item["resolved"]
-    rel_label = "RELEVANT" if item["is_relevant"] else "IRRELEVANT"
+    rel_label = "UNJUDGED" if is_retrieval_only else ("RELEVANT" if item["is_relevant"] else "IRRELEVANT")
     header = f"Rank #{item['rank']} [{rel_label}] — `{res.item_id}` (score={item['score']:.4f})"
     with st.expander(header, expanded=(item["rank"] <= 3)):
         st.markdown(
@@ -129,6 +141,6 @@ for item in drill["retrieved_items"]:
         if res.title:
             st.caption(f"Title: {res.title}")
         if res.resolved and res.text is not None:
-            st.write(res.text)
+            st.markdown(f"<div class='passage-box'>{html.escape(res.text)}</div>", unsafe_allow_html=True)
         else:
             st.warning(res.status_note or "Passage text unavailable.")

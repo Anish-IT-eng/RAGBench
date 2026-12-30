@@ -11,8 +11,12 @@ venv/
 *.db
 *.sqlite
 *.sqlite3
-data/
+*.zip
+.env
+.streamlit/secrets.toml
 artifacts/
-reports/
+data/*
+!data/sample/
+RAGBench-Day1-GitHub/
 .DS_Store
 Thumbs.db

@@ -3,9 +3,6 @@ from __future__ import annotations
 import time
 from typing import Any, Sequence
 
-import torch
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
-
 DEFAULT_RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 
@@ -27,10 +24,16 @@ class LocalCrossEncoderReranker:
         self.batch_size = batch_size
 
         t0 = time.perf_counter()
-        self._tokenizer = _tokenizer if _tokenizer is not None else AutoTokenizer.from_pretrained(model_id)
-        self._model = (
-            _model if _model is not None else AutoModelForSequenceClassification.from_pretrained(model_id)
-        )
+        if _tokenizer is not None and _model is not None:
+            self._tokenizer = _tokenizer
+            self._model = _model
+        else:
+            from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+            self._tokenizer = _tokenizer if _tokenizer is not None else AutoTokenizer.from_pretrained(model_id)
+            self._model = (
+                _model if _model is not None else AutoModelForSequenceClassification.from_pretrained(model_id)
+            )
         self._model.to(self.device)
         self._model.eval()
         self.load_time_s = time.perf_counter() - t0
@@ -50,6 +53,8 @@ class LocalCrossEncoderReranker:
         """Score (query, candidate_text) pairs in batches under inference_mode."""
         if not candidate_texts:
             return []
+        import torch
+
         scores: list[float] = []
         with torch.inference_mode():
             for start in range(0, len(candidate_texts), self.batch_size):

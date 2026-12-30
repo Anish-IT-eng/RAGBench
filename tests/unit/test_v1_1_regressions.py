@@ -50,6 +50,7 @@ def test_reranker_failure_records_failed_experiment_cleanly(tmp_path: Path):
 
 
 def test_dashboard_pages_render_without_exceptions():
+    root = Path(__file__).resolve().parents[2]
     for page in [
         "app/dashboard.py",
         "app/pages/1_Dataset_Manager.py",
@@ -59,6 +60,6 @@ def test_dashboard_pages_render_without_exceptions():
         "app/pages/5_Query_Analysis.py",
         "app/pages/6_Reports_Export.py",
     ]:
-        at = AppTest.from_file(page, default_timeout=15)
+        at = AppTest.from_file(str(root / page), default_timeout=15)
         at.run()
         assert not at.exception, f"{page} raised {at.exception}"

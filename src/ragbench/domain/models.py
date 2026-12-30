@@ -34,6 +34,7 @@ class Query:
 
     query_id: str
     question: str
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(slots=True)

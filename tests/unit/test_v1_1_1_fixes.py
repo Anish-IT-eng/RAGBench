@@ -106,6 +106,7 @@ def test_bm25_index_size_nonzero_and_bundled_sample_offline(tmp_path: Path):
 
 
 def test_dashboard_pages_render_after_fixes():
+    root = Path(__file__).resolve().parents[2]
     for page in [
         "app/dashboard.py",
         "app/pages/1_Dataset_Manager.py",
@@ -115,6 +116,33 @@ def test_dashboard_pages_render_after_fixes():
         "app/pages/5_Query_Analysis.py",
         "app/pages/6_Reports_Export.py",
     ]:
-        at = AppTest.from_file(page, default_timeout=15)
+        at = AppTest.from_file(str(root / page), default_timeout=15)
         at.run()
         assert not at.exception, f"{page} raised {at.exception}"
+
+
+def test_run_experiments_empty_load_and_execute_workflow(tmp_path: Path, monkeypatch):
+    from app import state as app_state
+    from ragbench.storage.sqlite import SQLiteStore
+
+    temp_store = SQLiteStore(tmp_path / "ui_run.db")
+    monkeypatch.setattr(app_state, "get_store", lambda db_path="": temp_store)
+
+    at = AppTest.from_file(str(Path(__file__).resolve().parents[2] / "app/pages/3_Run_Experiments.py"), default_timeout=20)
+    at.run()
+    assert not at.exception
+    # Empty state shows Load Bundled Sample button
+    load_btns = [b for b in at.button if "Load Bundled Sample" in b.label]
+    assert len(load_btns) == 1
+
+    # Click Load Bundled Sample -> dataset loaded
+    load_btns[0].click().run()
+    assert not at.exception
+    assert at.session_state["active_dataset_id"] == "ragbench_sample_v1"
+
+    # Click Run Experiment -> completes BM25 run
+    run_btns = [b for b in at.button if b.label == "Run Experiment"]
+    assert len(run_btns) == 1
+    run_btns[0].click().run()
+    assert not at.exception
+    assert at.session_state["last_run_result"]["status"] == "completed"

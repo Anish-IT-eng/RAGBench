@@ -2,7 +2,7 @@
 
 **Measure. Compare. Optimize.**
 
-RAGBench (`v1.1.1`) is an installable, CPU-first Python benchmarking workbench and Streamlit dashboard for evaluating **document retrieval** and **passage retrieval** pipelines in Retrieval-Augmented Generation (RAG) systems. It isolates retrieval quality, ranking metrics, stage-separated latency, index footprint, and reproducibility without conflating retrieval with LLM answer generation.
+RAGBench (`v1.1.2`) is an installable, CPU-first Python benchmarking workbench and Streamlit dashboard for evaluating **document retrieval** and **passage retrieval** pipelines in Retrieval-Augmented Generation (RAG) systems. It isolates retrieval quality, ranking metrics, stage-separated latency, index footprint, and reproducibility without conflating retrieval with LLM answer generation.
 
 ---
 
@@ -90,7 +90,7 @@ Engineering teams building RAG systems often select chunk sizes, embedding model
 
 ## 8. Installation and Setup (Windows)
 
-1. **Download or clone the repository** and extract if using a release archive (`RAGBench-v1.1.1.zip`):
+1. **Download or clone the repository** and extract if using a release archive (`RAGBench-v1.1.2.zip`):
    ```powershell
    git clone <repository-url>
    cd RAGBench
@@ -100,9 +100,13 @@ Engineering teams building RAG systems often select chunk sizes, embedding model
    python -m venv .venv
    .venv\Scripts\Activate.ps1
    ```
-3. **Install RAGBench and dependencies (`pyproject.toml`):**
+3. **Install RAGBench and dependencies (`pyproject.toml` or `requirements.txt`):**
    ```powershell
    pip install -e ".[dev]"
+   ```
+   *(Or install runtime dependencies with CPU-only PyTorch via `requirements.txt`:)*
+   ```powershell
+   pip install -r requirements.txt
    ```
    *(If running inside an existing Anaconda environment where dependencies are already installed, use:)*
    ```powershell
@@ -113,6 +117,15 @@ Engineering teams building RAG systems often select chunk sizes, embedding model
    python -c "import ragbench; print(ragbench.__version__)"
    pytest -q
    ```
+
+### Streamlit Community Cloud Deployment
+
+- **Prerequisites:** Python `>=3.11`, root `requirements.txt` (includes CPU-only PyTorch index `--extra-index-url https://download.pytorch.org/whl/cpu` and `.`), and `.streamlit/config.toml`.
+- **Entrypoint:** `app/dashboard.py`
+- **Cloud Resource & Persistence Limitations:**
+  - The app starts without loading embedding or reranking models. **Bundled Sample (Offline) + BM25** runs reliably within free-tier (~1 GB RAM) limits.
+  - **Dense**, **Hybrid RRF**, and **Cross-Encoder Reranker** load local Hugging Face models (`~90 MB` download each on first use) and can exceed free-tier cloud RAM.
+  - Uploaded custom datasets live in `st.session_state` (ephemeral across browser refreshes/restarts), and container SQLite files reset when the cloud instance sleeps or redeploys.
 
 ---
 
@@ -159,15 +172,17 @@ python scripts/run_benchmark_study.py
 
 ## 11. Dataset Formats and Custom Dataset Instructions
 
-Upload custom datasets directly in **Dataset Manager** without editing code. Supported formats: `.jsonl`, `.csv`, `.tsv` (UTF-8 encoded).
+Upload custom datasets directly in **Dataset Manager → Upload Custom Dataset** without editing code. Supported formats: `.jsonl`, `.csv`, `.tsv` (UTF-8 encoded, up to 50 MB per file).
 
 | File | Required Fields | Optional Fields |
 |---|---|---|
-| **Corpus** | `document_id` (or `_id`/`id`), `text` (non-empty) | `title`, `source` |
-| **Queries** | `query_id` (or `_id`/`id`), `question` (or `text`, non-empty) | — |
-| **Qrels** | `query_id` (or `query-id`), `relevant_id` (or `corpus-id`/`document_id`), `score` (or `relevance_score`, `>= 0`) | — |
+| **Corpus (Required)** | `document_id` (or `_id`/`id`), `text` (non-empty) | `title`, `source`, `metadata` |
+| **Queries (Required)** | `query_id` (or `_id`/`id`), `question` (or `text`, non-empty) | `metadata` |
+| **Qrels (Optional)** | `query_id` (or `query-id`), `relevant_id` (or `corpus-id`/`document_id`), `score` (or `relevance_score`, `>= 0`) | — |
 
-Select `document` or `passage` granularity when uploading. All IDs, empty texts, and qrel references are validated by `validate_dataset()`.
+- **Validation & Preview:** Click **Validate & Preview Dataset** to inspect document/query/qrel counts, actionable validation errors (duplicates, missing fields, empty text, unknown qrel IDs, negative scores), and 5-row previews before clicking **Import Dataset**.
+- **Optional Qrels & Retrieval-Only Mode:** If no Qrels file is uploaded, the dataset runs in **Retrieval-Only Mode**—`Recall@K`, `Precision@K`, `MRR`, `nDCG@K`, `Hit Rate@K`, and `MAP@K` are suppressed, and only latency, throughput, and retrieved rankings/passages are recorded.
+- **Persistence Limitation:** Uploaded custom corpus and query records live in the active Streamlit session (`st.session_state["datasets"]`), while dataset fingerprints, experiment configs, metrics, and retrieved IDs are persisted to SQLite (`artifacts/ragbench.db`). Reloading a fresh browser session requires re-uploading custom files to inspect passage text in **Question Analysis**.
 
 ---
 

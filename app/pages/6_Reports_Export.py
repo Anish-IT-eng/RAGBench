@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -7,10 +8,11 @@ _ROOT = str(Path(__file__).resolve().parents[2])
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-import json
+import pandas as pd
 import streamlit as st
 
 from app.state import get_store, init_session_state
+from app.ui import render_app_header
 from ragbench.reporting.export import (
     export_comparison_csv,
     export_experiment_json,
@@ -21,10 +23,13 @@ st.set_page_config(page_title="Reports & Export | RAGBench", layout="wide")
 init_session_state()
 store = get_store()
 
-st.title("Reports & Export")
-st.caption("Download persisted query-level CSVs, experiment JSON summaries, and comparison tables.")
-
 experiments = [e for e in store.list_experiments() if e["status"] == "completed"]
+render_app_header(
+    "Reports & Export",
+    "Download persisted query-level CSVs, summaries, and reproducibility manifests",
+    total_runs=len(experiments),
+)
+
 if not experiments:
     st.info("No completed experiments available for export.")
     st.stop()
@@ -36,6 +41,14 @@ run_map = {
 
 st.subheader("Single Experiment Export")
 selected_run = st.selectbox("Select Experiment", list(run_map.keys()), format_func=lambda r: run_map[r])
+exp_rec = store.get_experiment(selected_run) or {}
+summary_rec = store.get_run_summary(selected_run) or {}
+
+m1, m2, m3, m4 = st.columns(4)
+m1.metric("Run ID", selected_run)
+m2.metric("Dataset", exp_rec.get("dataset_id", "n/a"))
+m3.metric("Seed", str(exp_rec.get("seed", "n/a")))
+m4.metric("Software Version", str(exp_rec.get("software_version", "n/a")))
 
 c1, c2, c3 = st.columns(3)
 with c1:
@@ -45,6 +58,7 @@ with c1:
         data=csv_data,
         file_name=f"{selected_run}_query_results.csv",
         mime="text/csv",
+        use_container_width=True,
     )
 with c2:
     json_data = export_experiment_json(store, selected_run)
@@ -53,12 +67,11 @@ with c2:
         data=json_data,
         file_name=f"{selected_run}_summary.json",
         mime="application/json",
+        use_container_width=True,
     )
 with c3:
-    summary = store.get_run_summary(selected_run) or {}
-    manifest = (summary.get("resource_info") or {}).get("reproducibility_manifest")
+    manifest = (summary_rec.get("resource_info") or {}).get("reproducibility_manifest")
     if manifest is None:
-        exp_rec = store.get_experiment(selected_run) or {}
         ds_rec = store.get_dataset(exp_rec.get("dataset_id", "")) or {}
         manifest = {
             "run_id": selected_run,
@@ -73,6 +86,7 @@ with c3:
         data=json.dumps(manifest, indent=2, sort_keys=True),
         file_name=f"{selected_run}_manifest.json",
         mime="application/json",
+        use_container_width=True,
     )
 
 st.divider()
@@ -86,6 +100,23 @@ comp_runs = st.multiselect(
 if comp_runs:
     selected_exps = [e for e in experiments if e["run_id"] in comp_runs]
     comp_csv = export_comparison_csv(selected_exps)
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "run_id": e["run_id"],
+                    "dataset_id": e["dataset_id"],
+                    "chunking": e["full_config"].get("chunking_method"),
+                    "retriever": e["full_config"].get("retriever_type"),
+                    "mrr": (e.get("aggregate_metrics") or {}).get("mrr"),
+                    "mean_latency_ms": (e.get("aggregate_metrics") or {}).get("mean_latency_ms"),
+                }
+                for e in selected_exps
+            ]
+        ),
+        use_container_width=True,
+        hide_index=True,
+    )
     st.download_button(
         label="Download Comparison Results (CSV)",
         data=comp_csv,

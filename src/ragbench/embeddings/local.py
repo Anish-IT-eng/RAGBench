@@ -4,9 +4,6 @@ import time
 from typing import Any, Sequence
 
 import numpy as np
-import torch
-import torch.nn.functional as F
-from transformers import AutoModel, AutoTokenizer
 
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
@@ -34,8 +31,14 @@ class LocalTransformerEmbedder:
         self.normalize = normalize
 
         t0 = time.perf_counter()
-        self._tokenizer = _tokenizer if _tokenizer is not None else AutoTokenizer.from_pretrained(model_id)
-        self._model = _model if _model is not None else AutoModel.from_pretrained(model_id)
+        if _tokenizer is not None and _model is not None:
+            self._tokenizer = _tokenizer
+            self._model = _model
+        else:
+            from transformers import AutoModel, AutoTokenizer
+
+            self._tokenizer = _tokenizer if _tokenizer is not None else AutoTokenizer.from_pretrained(model_id)
+            self._model = _model if _model is not None else AutoModel.from_pretrained(model_id)
         self._model.to(self.device)
         self._model.eval()
         self.load_time_s = time.perf_counter() - t0
@@ -58,6 +61,9 @@ class LocalTransformerEmbedder:
             raise ValueError(f"batch_size must be positive, got {batch_size}.")
         if not texts:
             return np.empty((0, self.embedding_dim), dtype=np.float32)
+
+        import torch
+        import torch.nn.functional as F
 
         batches: list[np.ndarray] = []
         with torch.inference_mode():

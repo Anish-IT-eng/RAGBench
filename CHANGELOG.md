@@ -2,6 +2,23 @@
 
 All notable changes to **RAGBench** are documented in this file.
 
+## [1.1.2] — 2026-12-30
+
+### Added
+- **Manual Custom Dataset Upload & Retrieval-Only Mode (`custom.py`, `1_Dataset_Manager.py`, `runner.py`):**
+  - Added `validate_and_preview_custom_dataset()` and `CustomDatasetValidationResult` with multi-error collection, 5-row corpus/query/qrels previews, optional `description` and `metadata` fields, 50 MB upload guard, and dataset ID collision checks.
+  - Made Qrels optional for retrieval-only testing; when gold qrels are absent, `runner.py` suppresses `Recall@K`, `Precision@K`, `MRR`, `nDCG@K`, `Hit Rate@K`, and `MAP@K` and labels runs as `evaluation_mode="retrieval_only"` across Overview, Run Experiments, Compare Experiments, and Query Analysis.
+  - Added optional `metadata` field to `Query` in `ragbench.domain.models`.
+- **Cloud Deployment Preparation:**
+  - Added root `requirements.txt` with CPU-only PyTorch index (`--extra-index-url https://download.pytorch.org/whl/cpu`) and `.` package install for Streamlit Community Cloud.
+  - Added resource notices before Dense/Hybrid embedding loading in `2_Pipeline_Configuration.py`, explicit `MemoryError`/download guidance in `3_Run_Experiments.py`, and session-storage notices in `1_Dataset_Manager.py`.
+- **Tests:** Added `tests/unit/test_custom_upload_and_retrieval_only.py` (6 tests covering CSV/TSV/JSONL, multi-error validation, fingerprinting, retrieval-only metric suppression, BM25/Dense/Hybrid isolation, and Streamlit `AppTest`).
+
+### Changed
+- **Dashboard UI Upgrade (`app/ui.py`, `app/dashboard.py`):**
+  - Upgraded to observability-style light workspace (`#F1F5F9`), dark midnight-slate sidebar (`#0B1120` → `#0F172A`), elevated metric cards, hero banner, workflow stepper, and `st.button` + `st.switch_page` Quick Start navigation (fixing `AppTest` `url_pathname` `KeyError`).
+  - Fixed `.block-container` `padding-top: 3.75rem !important` so the top header bar is never clipped by Streamlit's toolbar.
+
 ## [1.1.1] — 2026-12-30
 
 ### Added
