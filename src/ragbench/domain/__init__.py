@@ -8,10 +8,16 @@ from ragbench.domain.models import (
     QueryResult,
     RelevanceJudgment,
 )
-from ragbench.domain.validation import DatasetValidationError, validate_dataset
+from ragbench.domain.validation import (
+    ConfigValidationError,
+    DatasetValidationError,
+    validate_dataset,
+    validate_pipeline_config,
+)
 
 __all__ = [
     "Chunk",
+    "ConfigValidationError",
     "DatasetBundle",
     "DatasetValidationError",
     "Document",
@@ -21,4 +27,5 @@ __all__ = [
     "QueryResult",
     "RelevanceJudgment",
     "validate_dataset",
+    "validate_pipeline_config",
 ]

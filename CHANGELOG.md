@@ -1,0 +1,87 @@
+# Changelog
+
+All notable changes to **RAGBench** are documented in this file.
+
+## [1.1.1] — 2026-12-30
+
+### Added
+- **Bundled Offline Sample Dataset (`data/sample/`):** 10-document, 5-query, 5-qrel synthetic RAG corpus (`corpus.jsonl`, `queries.jsonl`, `qrels.tsv`, `README.md`) with `load_bundled_sample()` and a **Bundled Sample (Offline)** tab in Dataset Manager.
+- **Passage-Text Drill-Down (`ragbench.reporting.drilldown`):** `resolve_query_drilldown()` resolving both document-level and passage-level (`chunk_id`) gold and retrieved text, `section`/`page` metadata, and graceful missing-data handling in `app/pages/5_Query_Analysis.py`.
+- **Documentation:** Added **Section 19: Troubleshooting** and **Section 20: Uninstallation** to `README.md`.
+
+### Fixed
+- **BM25 Index Footprint:** Added `BM25Retriever.estimated_index_size_bytes` (`pickle.dumps` byte length) and `index_size_method` provenance tag in `runner.py` and `4_Compare_Experiments.py` so BM25 runs no longer report `0` bytes.
+
+### Tested
+- `pytest -q`: 82 passed (including `test_v1_1_1_fixes.py` covering document/passage drill-down, offline bundled sample BM25, BM25 index footprint, and all 7 Streamlit pages).
+
+## [1.1.0] — 2026-12-27
+
+### Added
+- **Scientific Quality & Advanced Metrics:**
+  - `hit_rate_at_k` (Success@K), `average_precision_at_k` (`MAP@K`), and `compute_throughput_qps` in `ragbench.evaluation.metrics`.
+  - Statistical evaluation module `ragbench.evaluation.stats` (`summarize_distribution`, seeded `bootstrap_confidence_interval`, and `paired_comparison` with bootstrap CI and paired sign-flip permutation p-value).
+  - Reproducibility manifest builder `build_reproducibility_manifest` in `ragbench.reporting.manifest`, persisted per run in SQLite `resource_info`.
+- **Release & Regression Checks:**
+  - `tests/unit/test_release_metadata.py`, `tests/unit/test_advanced_metrics_and_stats.py`, and `tests/unit/test_v1_1_regressions.py`.
+- **Dashboard UX Upgrades:**
+  - Selectable ranking metric on Overview (`MRR`, `Recall@K`, `nDCG@K`, lowest `Mean Latency`).
+  - CPU reranking resource warning on Pipeline Configuration.
+  - Paired statistical comparison & reranker indicator on Compare Experiments.
+  - Reproducibility Manifest JSON download on Reports & Export.
+
+### Changed
+- **Architecture Hardening (v1.1.0):**
+  - Refactored `run_experiment` into focused stage helpers (`_resolve_models`, `_prepare_chunk_embeddings`, `_build_retriever`, `_evaluate_queries`) and introduced `Retriever` `Protocol` + `RetrievalOutput` (`ragbench.retrieval.base`).
+  - Added full passage-level (`granularity="passage"`) retrieval support to `HybridRRFRetriever.retrieve_chunks` and `runner.py` reranking (`chunk_id` text map).
+  - Added `HfApi` commit SHA fallback + offline safety to `LocalTransformerEmbedder.model_revision`.
+  - Hardened `EmbeddingCache.save` with `NamedTemporaryFile`, `threading.Lock`, and Windows retry-on-`PermissionError` atomic replace.
+  - Enabled SQLite `WAL` mode, `busy_timeout=30000`, `timeout=30.0`, and `SQLiteStore.mark_stale_running_as_failed()` for orphaned run recovery.
+  - Extracted `load_scifact_from_dataframes` in `ragbench.ingestion.scifact` for parquet-engine-independent unit testing.
+  - Added pure-Python stdlib BEIR `scifact.zip` JSONL/TSV fallback (`load_scifact_from_zip`) when `pd.read_parquet` is unavailable or blocked by Windows Application Control (`_parquet.pyd`), preserving the primary Hugging Face Parquet loader.
+- Aligned package version to `1.1.0` in `pyproject.toml` and `ragbench.__version__` (preserving `RAGBench-v1.0.0.zip` and v1.0.0 SQLite data unchanged).
+- Extracted shared `select_top_k_indices` and `deduplicate_chunks_to_documents` into `ragbench.retrieval.utils` to eliminate duplication between `BM25Retriever` and `DenseRetriever`.
+- Freed temporary `tokenized_corpus` immediately after `BM25Okapi` index construction, reducing retained Python memory to `50.08 MB` (from `82.69 MB` peak) on SciFact.
+- Added `HfApi` fallback in `LocalCrossEncoderReranker` for `model_revision` resolution.
+
+### Fixed
+- Added `sys.path` root resolution in `app/dashboard.py` and `app/pages/*.py` so `streamlit run app/dashboard.py` resolves `app.state` cleanly.
+- Added explicit UTF-8/BOM decoding, empty-file, and CSV/TSV parse error handling in `load_custom_dataset_from_bytes`.
+
+## [1.0.0] — 2026-12-27
+
+### Added
+- **Day 1 — Core Foundation & Baseline:**
+  - `pyproject.toml`, `.gitignore`, and editable package `ragbench` (`src/ragbench/`).
+  - Domain dataclasses (`Document`, `Chunk`, `Query`, `RelevanceJudgment`, `DatasetBundle`, `PipelineConfig`, `ExperimentRun`, `QueryResult`) and `validate_dataset`.
+  - SciFact loader (`BeIR/scifact` + `BeIR/scifact-qrels`) via `huggingface_hub` + `pandas` with SHA-256 fingerprinting and strict test-split query filtering (`5,183` docs, `300` queries, `339` qrels).
+  - Fixed-size chunker (`words`/`chars`, overlap, deterministic `::chunk_` IDs) and reusable `BM25Retriever` (`rank_bm25`).
+  - `Recall@K` and `MRR` metrics, `SQLiteStore` persistence (`datasets`, `experiments`, `query_results`, `run_summaries`), and `scripts/run_day1_baseline.py`.
+- **Day 2 — Retrieval Foundations:**
+  - Sentence-based chunker (`sentence_chunk_documents`) and section-aware chunker (`section_chunk_documents`).
+  - `Precision@K` and graded `nDCG@K` (`dcg_at_k`, `idcg_at_k`, `ndcg_at_k`).
+  - `LocalTransformerEmbedder` (`sentence-transformers/all-MiniLM-L6-v2` via `transformers` + `torch`, CPU-first, attention-mask mean pooling + L2 normalization).
+  - NumPy exact `DenseRetriever`, `HybridRRFRetriever` (`reciprocal_rank_fusion`), and SHA-256 disk-backed `EmbeddingCache`.
+- **Day 3 — Unified Runner & 7-Page Dashboard:**
+  - Unified `run_experiment` supporting all chunking × retrieval combinations, stage timings, and cache reuse.
+  - Custom `.jsonl`/`.csv`/`.tsv` dataset upload & validation (`load_custom_dataset_from_bytes`).
+  - CSV and JSON export utilities (`export_query_results_csv`, `export_experiment_json`, `export_comparison_csv`).
+  - 7-page Streamlit dashboard (`app/dashboard.py` + `app/pages/1_Dataset_Manager.py` through `6_Reports_Export.py`).
+- **Day 4 — Reranker, 12-Config Benchmark & Reproducibility:**
+  - Optional `LocalCrossEncoderReranker` (`cross-encoder/ms-marco-MiniLM-L-6-v2`) with separate reranking latency tracking and pre-rerank preservation.
+  - Frozen 12-configuration study matrix (`E01`–`E12`) and `scripts/run_benchmark_study.py`, persisted in `artifacts/ragbench.db` and `reports/scifact_12config_results.json`.
+- **Day 5 — Documentation & Release:**
+  - Scientific benchmark study (`reports/SCIFACT_BENCHMARK_STUDY.md`), comprehensive `README.md`, `CHANGELOG.md`, clean-install validation, and `RAGBench-v1.0.0.zip`.
+
+### Fixed
+- Sentence-splitter regex lookbehinds (`(?<!\bDr\.)` etc.) to prevent false splits on abbreviations and decimals.
+- `SQLiteStore._connect` context manager updated to deterministically close SQLite connections on Windows.
+
+### Tested
+- `pytest -v`: 58 unit and integration tests passing.
+- Streamlit server startup (`200 ok`) and headless `AppTest` rendering across all 7 pages.
+- Repeat-run reproducibility verified on `E01`, `E04`, and `E07`.
+
+### Deferred
+- Acquisition of the Indian Contract Act, 1872 PDF from India Code (`indiacode.nic.in` redirects to `indiacode.gov.in` SPA HTML and DSpace REST API returned no public PDF bitstreams).
+- Optional FAISS (`_swigfaiss`) and PyMuPDF (`_extra`) integrations remain disabled in the current Windows environment due to Application Control DLL policies.

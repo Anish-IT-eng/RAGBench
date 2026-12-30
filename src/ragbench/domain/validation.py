@@ -3,11 +3,49 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from ragbench.domain.models import DatasetBundle
+from ragbench.domain.models import DatasetBundle, PipelineConfig
 
 
 class DatasetValidationError(ValueError):
     """Raised when dataset identifiers, texts, or qrels fail integrity checks."""
+
+
+class ConfigValidationError(ValueError):
+    """Raised when a PipelineConfig contains invalid or incompatible parameters."""
+
+
+def validate_pipeline_config(config: PipelineConfig) -> None:
+    """Validate pipeline configuration before experiment execution."""
+    if config.chunking_method not in ("fixed", "sentence", "section"):
+        raise ConfigValidationError(
+            f"Unsupported chunking_method '{config.chunking_method}'; expected 'fixed', 'sentence', or 'section'."
+        )
+    if config.chunk_size <= 0:
+        raise ConfigValidationError(f"chunk_size must be positive, got {config.chunk_size}.")
+    if config.chunk_overlap < 0:
+        raise ConfigValidationError(f"chunk_overlap must be >= 0, got {config.chunk_overlap}.")
+    if config.chunking_method in ("fixed", "section") and config.chunk_overlap >= config.chunk_size:
+        raise ConfigValidationError(
+            f"chunk_overlap ({config.chunk_overlap}) must be < chunk_size ({config.chunk_size})."
+        )
+    if config.retriever_type not in ("bm25", "dense", "hybrid"):
+        raise ConfigValidationError(
+            f"Unsupported retriever_type '{config.retriever_type}'; expected 'bm25', 'dense', or 'hybrid'."
+        )
+    if config.top_k <= 0:
+        raise ConfigValidationError(f"top_k must be positive, got {config.top_k}.")
+    if config.retriever_type in ("dense", "hybrid"):
+        if not config.embedding_model or not str(config.embedding_model).strip():
+            raise ConfigValidationError(
+                f"embedding_model is required for retriever_type '{config.retriever_type}'."
+            )
+        if config.batch_size <= 0 or config.max_length <= 0:
+            raise ConfigValidationError("batch_size and max_length must be positive.")
+    if config.retriever_type == "hybrid":
+        if config.rrf_k <= 0 or config.bm25_candidates <= 0 or config.dense_candidates <= 0:
+            raise ConfigValidationError("rrf_k, bm25_candidates, and dense_candidates must be positive.")
+    if config.reranker_enabled and config.rerank_candidates <= 0:
+        raise ConfigValidationError("rerank_candidates must be positive when reranker is enabled.")
 
 
 def validate_dataset(bundle: DatasetBundle) -> dict[str, Any]:

@@ -1,41 +1,30 @@
-from pathlib import Path
-
 import pandas as pd
 import pytest
 
 from ragbench.domain.validation import DatasetValidationError
-from ragbench.ingestion.scifact import load_scifact_from_files
+from ragbench.ingestion.scifact import load_scifact_from_dataframes
 
 
-def _write_scifact_fixtures(tmp_path: Path, qrels_rows: list[dict]) -> tuple[Path, Path, Path]:
-    corpus_path = tmp_path / "corpus.parquet"
-    queries_path = tmp_path / "queries.parquet"
-    qrels_path = tmp_path / "test.tsv"
-
-    pd.DataFrame(
+def _sample_dfs(qrels_rows: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    corpus_df = pd.DataFrame(
         [
             {"_id": "101", "title": "Doc A", "text": "Alpha biomedical claim evidence."},
             {"_id": "102", "title": "Doc B", "text": "Beta control document text."},
         ]
-    ).to_parquet(corpus_path, index=False)
-
-    pd.DataFrame(
+    )
+    queries_df = pd.DataFrame(
         [
             {"_id": "1", "title": "", "text": "Test query one?"},
             {"_id": "2", "title": "", "text": "Train-only query two?"},
         ]
-    ).to_parquet(queries_path, index=False)
-
-    pd.DataFrame(qrels_rows).to_csv(qrels_path, sep="\t", index=False)
-    return corpus_path, queries_path, qrels_path
-
-
-def test_load_scifact_filters_to_split_queries(tmp_path: Path):
-    c, q, t = _write_scifact_fixtures(
-        tmp_path,
-        [{"query-id": 1, "corpus-id": 101, "score": 1}],
     )
-    bundle = load_scifact_from_files(c, q, t, split="test")
+    qrels_df = pd.DataFrame(qrels_rows)
+    return corpus_df, queries_df, qrels_df
+
+
+def test_load_scifact_filters_to_split_queries():
+    c, q, t = _sample_dfs([{"query-id": 1, "corpus-id": 101, "score": 1}])
+    bundle = load_scifact_from_dataframes(c, q, t, split="test")
 
     assert bundle.dataset_id == "scifact_test"
     assert len(bundle.documents) == 2
@@ -48,10 +37,7 @@ def test_load_scifact_filters_to_split_queries(tmp_path: Path):
     assert len(bundle.fingerprint) == 64
 
 
-def test_load_scifact_rejects_unmatched_document(tmp_path: Path):
-    c, q, t = _write_scifact_fixtures(
-        tmp_path,
-        [{"query-id": 1, "corpus-id": 999, "score": 1}],
-    )
+def test_load_scifact_rejects_unmatched_document():
+    c, q, t = _sample_dfs([{"query-id": 1, "corpus-id": 999, "score": 1}])
     with pytest.raises(DatasetValidationError, match="unknown document_id"):
-        load_scifact_from_files(c, q, t, split="test")
+        load_scifact_from_dataframes(c, q, t, split="test")

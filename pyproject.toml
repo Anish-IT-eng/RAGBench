@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ragbench"
-version = "0.1.0"
+version = "1.1.1"
 description = "Reproducible RAG Retrieval Evaluation Workbench"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,6 +13,10 @@ dependencies = [
     "numpy>=1.26.0",
     "rank-bm25>=0.2.2",
     "huggingface-hub>=0.20.0",
+    "torch>=2.0.0",
+    "transformers>=4.40.0",
+    "streamlit>=1.35.0",
+    "plotly>=5.18.0",
 ]
 
 [project.optional-dependencies]

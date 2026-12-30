@@ -73,7 +73,15 @@ class PipelineConfig:
     top_k: int = 10
     embedding_model: str | None = None
     reranker_enabled: bool = False
+    reranker_model: str | None = None
+    rerank_candidates: int = 20
     seed: int = 42
+    batch_size: int = 32
+    max_length: int = 256
+    normalize_embeddings: bool = True
+    rrf_k: int = 60
+    bm25_candidates: int = 50
+    dense_candidates: int = 50
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -107,3 +115,4 @@ class QueryResult:
     relevance_info: dict[str, float]
     metrics: dict[str, float]
     latency_ms: float
+    details: dict[str, Any] = field(default_factory=dict)

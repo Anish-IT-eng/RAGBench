@@ -1,6 +1,11 @@
 from ragbench.evaluation.metrics import (
+    average_precision_at_k,
+    compute_throughput_qps,
     dcg_at_k,
+    hit_rate_at_k,
     idcg_at_k,
+    mean_average_precision_at_k,
+    mean_hit_rate_at_k,
     mean_ndcg_at_k,
     mean_precision_at_k,
     mean_recall_at_k,
@@ -10,16 +15,29 @@ from ragbench.evaluation.metrics import (
     recall_at_k,
     reciprocal_rank,
 )
+from ragbench.evaluation.stats import (
+    bootstrap_confidence_interval,
+    paired_comparison,
+    summarize_distribution,
+)
 
 __all__ = [
+    "average_precision_at_k",
+    "bootstrap_confidence_interval",
+    "compute_throughput_qps",
     "dcg_at_k",
+    "hit_rate_at_k",
     "idcg_at_k",
+    "mean_average_precision_at_k",
+    "mean_hit_rate_at_k",
     "mean_ndcg_at_k",
     "mean_precision_at_k",
     "mean_recall_at_k",
     "mean_reciprocal_rank",
     "ndcg_at_k",
+    "paired_comparison",
     "precision_at_k",
     "recall_at_k",
     "reciprocal_rank",
+    "summarize_distribution",
 ]

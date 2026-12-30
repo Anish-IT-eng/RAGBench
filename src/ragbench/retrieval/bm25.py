@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import pickle
 import re
 from typing import Sequence
 
-import numpy as np
 from rank_bm25 import BM25Okapi
 
 from ragbench.domain.models import Chunk
+from ragbench.retrieval.utils import deduplicate_chunks_to_documents, select_top_k_indices
 
 _TOKEN_RE = re.compile(r"\w+")
 
@@ -23,12 +24,19 @@ class BM25Retriever:
         if not chunks:
             raise ValueError("Cannot build BM25 index from empty chunks.")
         self._chunks = list(chunks)
-        self._tokenized_corpus = [tokenize(c.text) for c in self._chunks]
-        self._bm25 = BM25Okapi(self._tokenized_corpus)
+        tokenized_corpus = [tokenize(c.text) for c in self._chunks]
+        self._bm25 = BM25Okapi(tokenized_corpus)
+        # Release tokenized_corpus immediately after BM25Okapi builds its internal tables.
+        del tokenized_corpus
 
     @property
     def num_chunks(self) -> int:
         return len(self._chunks)
+
+    @property
+    def estimated_index_size_bytes(self) -> int:
+        """Estimate serialized BM25 index footprint via pickle byte length."""
+        return len(pickle.dumps(self._bm25, protocol=pickle.HIGHEST_PROTOCOL))
 
     def retrieve_chunks(self, query_text: str, top_k: int = 10) -> list[tuple[Chunk, float]]:
         """Retrieve top-k chunks and BM25 scores for a query."""
@@ -36,12 +44,7 @@ class BM25Retriever:
             raise ValueError(f"top_k must be positive, got {top_k}.")
         tokens = tokenize(query_text)
         scores = self._bm25.get_scores(tokens)
-        k = min(top_k, len(self._chunks))
-        if k == len(self._chunks):
-            top_indices = np.argsort(-scores, kind="mergesort")
-        else:
-            part = np.argpartition(-scores, k - 1)[:k]
-            top_indices = part[np.argsort(-scores[part], kind="mergesort")]
+        top_indices = select_top_k_indices(scores, top_k)
         return [(self._chunks[int(idx)], float(scores[int(idx)])) for idx in top_indices]
 
     def retrieve_documents(
@@ -55,16 +58,4 @@ class BM25Retriever:
             raise ValueError(f"top_k must be positive, got {top_k}.")
         candidate_k = min(len(self._chunks), max(top_k * candidate_multiplier, top_k))
         chunk_hits = self.retrieve_chunks(query_text, top_k=candidate_k)
-
-        doc_ids: list[str] = []
-        doc_scores: list[float] = []
-        seen: set[str] = set()
-        for chunk, score in chunk_hits:
-            if chunk.document_id in seen:
-                continue
-            seen.add(chunk.document_id)
-            doc_ids.append(chunk.document_id)
-            doc_scores.append(score)
-            if len(doc_ids) >= top_k:
-                break
-        return doc_ids, doc_scores
+        return deduplicate_chunks_to_documents(chunk_hits, top_k=top_k)

@@ -28,6 +28,10 @@ def reciprocal_rank_fusion(
     rrf_k: int = 60,
     top_k: int = 10,
 ) -> list[RRFResult]:
+    """Fuse two ranked lists using Reciprocal Rank Fusion (1 / (rrf_k + rank)).
+
+    Tie-breaking is deterministic: (-rrf_score, best_component_rank, item_id).
+    """
     if rrf_k <= 0:
         raise ValueError(f"rrf_k must be positive, got {rrf_k}.")
     if top_k <= 0:
@@ -129,6 +133,26 @@ class HybridRRFRetriever:
         return reciprocal_rank_fusion(
             bm25_ranked=list(zip(b_ids, b_scores)),
             dense_ranked=list(zip(d_ids, d_scores)),
+            rrf_k=self.rrf_k,
+            top_k=top_k,
+        )
+
+    def retrieve_chunks(
+        self,
+        query_text: str,
+        query_embedding: np.ndarray,
+        top_k: int = 10,
+    ) -> list[RRFResult]:
+        """Fuse chunk-level BM25 and Dense rankings via Reciprocal Rank Fusion."""
+        b_k = max(top_k, self.bm25_candidates)
+        d_k = max(top_k, self.dense_candidates)
+
+        b_hits = self.bm25.retrieve_chunks(query_text, top_k=b_k)
+        d_hits = self.dense.retrieve_chunks(query_embedding, top_k=d_k)
+
+        return reciprocal_rank_fusion(
+            bm25_ranked=[(c.chunk_id, s) for c, s in b_hits],
+            dense_ranked=[(c.chunk_id, s) for c, s in d_hits],
             rrf_k=self.rrf_k,
             top_k=top_k,
         )

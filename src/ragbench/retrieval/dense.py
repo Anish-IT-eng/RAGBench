@@ -5,6 +5,7 @@ from typing import Sequence
 import numpy as np
 
 from ragbench.domain.models import Chunk
+from ragbench.retrieval.utils import deduplicate_chunks_to_documents, select_top_k_indices
 
 
 class DenseRetriever:
@@ -35,6 +36,7 @@ class DenseRetriever:
         return int(self._embeddings.nbytes)
 
     def retrieve_chunks(self, query_embedding: np.ndarray, top_k: int = 10) -> list[tuple[Chunk, float]]:
+        """Retrieve top-k chunks by dot-product similarity."""
         if top_k <= 0:
             raise ValueError(f"top_k must be positive, got {top_k}.")
         q = np.asarray(query_embedding, dtype=np.float32).reshape(-1)
@@ -44,12 +46,7 @@ class DenseRetriever:
             raise ValueError("Query embedding contains NaN or infinite values.")
 
         scores = self._embeddings @ q
-        k = min(top_k, len(self._chunks))
-        if k == len(self._chunks):
-            top_indices = np.argsort(-scores, kind="mergesort")
-        else:
-            part = np.argpartition(-scores, k - 1)[:k]
-            top_indices = part[np.argsort(-scores[part], kind="mergesort")]
+        top_indices = select_top_k_indices(scores, top_k)
         return [(self._chunks[int(idx)], float(scores[int(idx)])) for idx in top_indices]
 
     def retrieve_documents(
@@ -58,20 +55,9 @@ class DenseRetriever:
         top_k: int = 10,
         candidate_multiplier: int = 5,
     ) -> tuple[list[str], list[float]]:
+        """Retrieve top-k unique document IDs by max chunk similarity score."""
         if top_k <= 0:
             raise ValueError(f"top_k must be positive, got {top_k}.")
         candidate_k = min(len(self._chunks), max(top_k * candidate_multiplier, top_k))
         chunk_hits = self.retrieve_chunks(query_embedding, top_k=candidate_k)
-
-        doc_ids: list[str] = []
-        doc_scores: list[float] = []
-        seen: set[str] = set()
-        for chunk, score in chunk_hits:
-            if chunk.document_id in seen:
-                continue
-            seen.add(chunk.document_id)
-            doc_ids.append(chunk.document_id)
-            doc_scores.append(score)
-            if len(doc_ids) >= top_k:
-                break
-        return doc_ids, doc_scores
+        return deduplicate_chunks_to_documents(chunk_hits, top_k=top_k)

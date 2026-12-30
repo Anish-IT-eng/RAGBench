@@ -12,7 +12,12 @@ DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 class LocalTransformerEmbedder:
-    """CPU-first local embedding engine using Hugging Face `transformers` directly."""
+    """CPU-first local embedding engine using Hugging Face `transformers` directly.
+
+    Implements attention-mask-aware mean pooling and optional L2 normalization,
+    matching the documented pooling approach for `all-MiniLM-L6-v2` without
+    requiring `sentence-transformers`.
+    """
 
     def __init__(
         self,
@@ -37,9 +42,18 @@ class LocalTransformerEmbedder:
 
         cfg = getattr(self._model, "config", None)
         self.embedding_dim: int = int(getattr(cfg, "hidden_size", 384))
-        self.model_revision: str = str(getattr(cfg, "_commit_hash", None) or "unknown")
+        rev = getattr(cfg, "_commit_hash", None)
+        if not rev and _model is None:
+            try:
+                from huggingface_hub import HfApi
+
+                rev = HfApi().model_info(model_id).sha
+            except Exception:
+                rev = None
+        self.model_revision: str = str(rev or "unknown")
 
     def encode(self, texts: Sequence[str], batch_size: int = 32) -> np.ndarray:
+        """Encode a sequence of texts into float32 embeddings of shape (N, D)."""
         if batch_size <= 0:
             raise ValueError(f"batch_size must be positive, got {batch_size}.")
         if not texts:
@@ -96,6 +110,7 @@ def get_embedder(
     max_length: int = 256,
     normalize: bool = True,
 ) -> LocalTransformerEmbedder:
+    """Return a cached LocalTransformerEmbedder instance to avoid reloading models."""
     key = (model_id, device, max_length, normalize)
     if key not in _EMBEDDER_CACHE:
         _EMBEDDER_CACHE[key] = LocalTransformerEmbedder(
